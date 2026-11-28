@@ -1,6 +1,6 @@
 // @name Quest Helper
 // @type plugin
-// @version 1.2.3
+// @version 1.2.4
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.
@@ -816,7 +816,13 @@ void resolveGertrudesCat(PluginContext ctx) {
 }
 
 void resolveDruidicRitual(PluginContext ctx) {
+    int varp = ctx.getVarp(80);
     int st = getQuestState(ctx, 7355);
+    if (varp >= 4) {
+        st = 2;
+    } else if (varp > 0 && st == 0) {
+        st = 1;
+    }
     setStatusFromState(st);
     boolean eBeef = ctx.hasInventoryItem(522);
     boolean eRat = ctx.hasInventoryItem(523);
@@ -838,7 +844,7 @@ void resolveDruidicRitual(PluginContext ctx) {
     }
     int py = ctx.getPlayerY();
     int plane = ctx.getPlane();
-    if (journalDruidic.contains("gave sanfew")) {
+    if (varp == 3 || journalDruidic.contains("gave sanfew")) {
         if (plane == 1) {
             setSteps("Climb down the stairs (2898,3428)", "and return to Kaqemeex at the", "stone circle north of Taverley.");
             setTarget("", "Staircase", "", "Go Downstairs", 2898, 3428, 1);
@@ -857,7 +863,7 @@ void resolveDruidicRitual(PluginContext ctx) {
             setSteps("Bring 4 enchanted meats to", "Sanfew, then talk to Kaqemeex.", "");
             setTarget("Sanfew", "", "", "Return Meats", 2899, 3429, 1);
         }
-    } else if (journalDruidic.contains("cauldron of thunder")) {
+    } else if (varp == 2 || journalDruidic.contains("cauldron of thunder")) {
         if (py < 6400) {
             setSteps("Enter Taverley Dungeon via the", "ladder SW of Taverley (2884,3397),", "then dip 4 meats in Cauldron.");
             setTarget("", "Ladder", "", "Taverley Dungeon", 2884, 3397, 0);
