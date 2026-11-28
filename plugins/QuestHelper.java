@@ -1,6 +1,6 @@
 // @name Quest Helper
 // @type plugin
-// @version 1.2.0
+// @version 1.2.1
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.
@@ -150,12 +150,37 @@ boolean onCommand(PluginContext ctx, String cmd, String[] args) {
     return false;
 }
 
+String journalDruidic = "";
+
 void onGameTick(PluginContext ctx) {
     if (ctx == null || !ctx.isLoggedIn() || !overlayVisible) {
         return;
     }
+    readJournalIfOpen(ctx);
     updateQuestStep(ctx);
     updateQuestPath(ctx);
+}
+
+void readJournalIfOpen(PluginContext ctx) {
+    if (ctx.getOpenInterfaceId() != 8134) {
+        return;
+    }
+    String title = ctx.getWidgetText(8144);
+    if (title == null || title.isEmpty()) {
+        return;
+    }
+    String body = "";
+    int wid = 8145;
+    while (wid <= 8195) {
+        String line = ctx.getWidgetText(wid);
+        if (line != null && !line.isEmpty()) {
+            body += line.toLowerCase() + " ";
+        }
+        wid++;
+    }
+    if (title.toLowerCase().contains("druidic")) {
+        journalDruidic = body;
+    }
 }
 
 void updateQuestPath(PluginContext ctx) {
@@ -177,14 +202,24 @@ void updateQuestPath(PluginContext ctx) {
 
 int getQuestState(PluginContext ctx, int widgetId) {
     String txt = ctx.getWidgetText(widgetId);
-    if (txt == null || txt.isEmpty()) {
-        return 0;
+    if (txt != null) {
+        if (txt.startsWith("@gre@")) {
+            return 2;
+        }
+        if (txt.startsWith("@yel@")) {
+            return 1;
+        }
     }
-    if (txt.startsWith("@gre@")) {
-        return 2;
-    }
-    if (txt.startsWith("@yel@")) {
-        return 1;
+    int col = ctx.getWidgetColor(widgetId);
+    if (col != 0) {
+        int r = (col >> 16) & 255;
+        int g = (col >> 8) & 255;
+        if (g > 128 && r > 128) {
+            return 1;
+        }
+        if (g > 128 && r < 128) {
+            return 2;
+        }
     }
     return 0;
 }
@@ -781,9 +816,12 @@ void resolveDruidicRitual(PluginContext ctx) {
     if (eBeef && eRat && eBear && eChick) {
         setSteps("Bring 4 enchanted meats to", "Sanfew, then talk to Kaqemeex.", "");
         setTarget("Sanfew", "", "", "Return Meats", 2899, 3429, 1);
-    } else {
-        setSteps("Talk to Sanfew (2899,3429,1), then", "dip 4 raw meats in Cauldron of", "Thunder (2893,9831).");
+    } else if (journalDruidic.contains("cauldron of thunder")) {
+        setSteps("Dip Raw beef, rat, bear, and", "chicken in Cauldron of Thunder", "in Taverley Dungeon (2893,9831).");
         setTarget("", "Cauldron of Thunder", "", "Enchant Meats", 2893, 9831, 0);
+    } else {
+        setSteps("Talk to Sanfew upstairs in", "Taverley (2899,3429,1) about", "the enchanted meats.");
+        setTarget("Sanfew", "", "", "Talk to Sanfew", 2899, 3429, 1);
     }
 }
 
