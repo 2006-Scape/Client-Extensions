@@ -1,6 +1,6 @@
 // @name Quest Helper
 // @type plugin
-// @version 1.2.1
+// @version 1.2.2
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.
@@ -211,14 +211,27 @@ int getQuestState(PluginContext ctx, int widgetId) {
         }
     }
     int col = ctx.getWidgetColor(widgetId);
-    if (col != 0) {
-        int r = (col >> 16) & 255;
-        int g = (col >> 8) & 255;
-        if (g > 128 && r > 128) {
-            return 1;
-        }
-        if (g > 128 && r < 128) {
+    if (col >= 32768 && col < 65536) {
+        return 2;
+    }
+    int gb = col;
+    if (gb >= 8388608) { gb -= 8388608; }
+    if (gb >= 4194304) { gb -= 4194304; }
+    if (gb >= 2097152) { gb -= 2097152; }
+    if (gb >= 1048576) { gb -= 1048576; }
+    if (gb >= 524288) { gb -= 524288; }
+    if (gb >= 262144) { gb -= 262144; }
+    if (gb >= 131072) { gb -= 131072; }
+    if (gb >= 65536) { gb -= 65536; }
+    if (col >= 8421376 && gb >= 32768) {
+        return 1;
+    }
+    if (widgetId == 7355 && !journalDruidic.isEmpty()) {
+        if (journalDruidic.contains("quest complete")) {
             return 2;
+        }
+        if (journalDruidic.contains("sanfew") || journalDruidic.contains("cauldron") || journalDruidic.contains("spoken to kaqemeex")) {
+            return 1;
         }
     }
     return 0;
