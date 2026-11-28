@@ -35,17 +35,6 @@
       "downloadUrl": "https://raw.githubusercontent.com/Dark98/2006scape-plugins/main/scripts/CowKiller.script"
     },
     {
-      "id": "quest-helper",
-      "name": "Quest Helper",
-      "version": "1.0.0",
-      "minApi": "1.0.0",
-      "type": "plugin",
-      "author": "2006Scape",
-      "description": "RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, and dialogue hints.",
-      "fileName": "QuestHelper.java",
-      "downloadUrl": "https://raw.githubusercontent.com/Dark98/2006scape-plugins/main/plugins/QuestHelper.java"
-    },
-    {
       "id": "woodcutter",
       "name": "Woodcutter",
       "version": "1.2.1",
@@ -55,6 +44,17 @@
       "description": "Chops selected tree types and optionally burns or drops logs",
       "fileName": "Woodcutter.script",
       "downloadUrl": "https://raw.githubusercontent.com/Dark98/2006scape-plugins/main/scripts/Woodcutter.script"
+    },
+    {
+      "id": "quest-helper",
+      "name": "Quest Helper",
+      "version": "1.0.0",
+      "minApi": "1.0.0",
+      "type": "plugin",
+      "author": "2006Scape",
+      "description": "RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, and dialogue hints.",
+      "fileName": "QuestHelper.java",
+      "downloadUrl": "https://raw.githubusercontent.com/Dark98/2006scape-plugins/main/plugins/QuestHelper.java"
     }
   ]
 }
