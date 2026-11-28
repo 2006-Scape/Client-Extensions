@@ -1,6 +1,6 @@
 // @name Quest Helper
 // @type plugin
-// @version 1.0.0
+// @version 1.1.0
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, and dialogue hints.
@@ -795,7 +795,7 @@ void onRenderOverlay(PluginContext ctx, PluginGraphics g) {
 
     int rgb = getHighlightRgb();
 
-    // 1. 3D World Highlights
+    // 1. 3D World Highlights & Directional Guidance
     if (showWorldMarkers) {
         boolean drewEntity = false;
         if (showNpcHighlight && !curTargetNpc.isEmpty()) {
@@ -823,7 +823,29 @@ void onRenderOverlay(PluginContext ctx, PluginGraphics g) {
         }
         if (!drewEntity && curTargetX > 0 && curTargetY > 0) {
             String lbl = curTargetLabel.isEmpty() ? curQuestName : curTargetLabel;
-            g.drawTileOverlay(curTargetX, curTargetY, rgb, lbl);
+            int px = ctx.getPlayerX();
+            int py = ctx.getPlayerY();
+            int dx = curTargetX - px;
+            int dy = curTargetY - py;
+            int dist = Math.max(Math.abs(dx), Math.abs(dy));
+            int[] targetScreen = g.worldToScreen(curTargetX, curTargetY, 20);
+            if (targetScreen != null) {
+                g.drawLootbeam(curTargetX, curTargetY, rgb);
+                g.drawTileOverlay(curTargetX, curTargetY, rgb, lbl);
+            } else if (dist > 3) {
+                // Target is off-screen or in another region: draw 3D directional breadcrumbs from player toward target
+                double len = Math.sqrt((double) dx * dx + (double) dy * dy);
+                if (len > 0.5) {
+                    int step = 4;
+                    while (step <= 16 && step < dist) {
+                        int bx = px + (int) Math.round((dx * step) / len);
+                        int by = py + (int) Math.round((dy * step) / len);
+                        String bLabel = (step == 4) ? ("-> " + lbl + " (" + dist + ")") : "";
+                        g.drawTileOverlay(bx, by, rgb, bLabel);
+                        step += 4;
+                    }
+                }
+            }
         }
     }
 
