@@ -52,7 +52,7 @@
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",
-      "description": "RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, and dialogue hints.",
+      "description": "RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.",
       "fileName": "QuestHelper.java",
       "downloadUrl": "https://raw.githubusercontent.com/Dark98/2006scape-plugins/main/plugins/QuestHelper.java"
     }
