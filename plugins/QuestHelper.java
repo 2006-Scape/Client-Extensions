@@ -1,6 +1,6 @@
 // @name Quest Helper
 // @type plugin
-// @version 1.2.2
+// @version 1.2.3
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.
@@ -190,6 +190,16 @@ void updateQuestPath(PluginContext ctx) {
     }
     int px = ctx.getPlayerX();
     int py = ctx.getPlayerY();
+    if (curTargetPlane != ctx.getPlane()) {
+        questPath = null;
+        return;
+    }
+    boolean playerUnder = (py >= 6400);
+    boolean targetUnder = (curTargetY >= 6400);
+    if (playerUnder != targetUnder) {
+        questPath = null;
+        return;
+    }
     if (px == lastPathPlayerX && py == lastPathPlayerY && curTargetX == lastPathTargetX && curTargetY == lastPathTargetY) {
         return;
     }
@@ -826,15 +836,43 @@ void resolveDruidicRitual(PluginContext ctx) {
         setTarget("Kaqemeex", "", "", "Start Quest", 2925, 3486, 0);
         return;
     }
-    if (eBeef && eRat && eBear && eChick) {
-        setSteps("Bring 4 enchanted meats to", "Sanfew, then talk to Kaqemeex.", "");
-        setTarget("Sanfew", "", "", "Return Meats", 2899, 3429, 1);
+    int py = ctx.getPlayerY();
+    int plane = ctx.getPlane();
+    if (journalDruidic.contains("gave sanfew")) {
+        if (plane == 1) {
+            setSteps("Climb down the stairs (2898,3428)", "and return to Kaqemeex at the", "stone circle north of Taverley.");
+            setTarget("", "Staircase", "", "Go Downstairs", 2898, 3428, 1);
+        } else {
+            setSteps("Talk to Kaqemeex at the stone", "circle north of Taverley to", "complete the quest.");
+            setTarget("Kaqemeex", "", "", "Complete Quest", 2925, 3486, 0);
+        }
+    } else if (eBeef && eRat && eBear && eChick) {
+        if (py >= 6400) {
+            setSteps("Climb out of Taverley Dungeon", "(2884,9797) and bring 4 meats", "to Sanfew (2899,3429,1).");
+            setTarget("", "Ladder", "", "Exit Dungeon", 2884, 9797, 0);
+        } else if (plane == 0) {
+            setSteps("Climb the stairs in Taverley", "(2898,3428) and give 4 enchanted", "meats to Sanfew.");
+            setTarget("", "Staircase", "", "Go Upstairs", 2898, 3428, 0);
+        } else {
+            setSteps("Bring 4 enchanted meats to", "Sanfew, then talk to Kaqemeex.", "");
+            setTarget("Sanfew", "", "", "Return Meats", 2899, 3429, 1);
+        }
     } else if (journalDruidic.contains("cauldron of thunder")) {
-        setSteps("Dip Raw beef, rat, bear, and", "chicken in Cauldron of Thunder", "in Taverley Dungeon (2893,9831).");
-        setTarget("", "Cauldron of Thunder", "", "Enchant Meats", 2893, 9831, 0);
+        if (py < 6400) {
+            setSteps("Enter Taverley Dungeon via the", "ladder SW of Taverley (2884,3397),", "then dip 4 meats in Cauldron.");
+            setTarget("", "Ladder", "", "Taverley Dungeon", 2884, 3397, 0);
+        } else {
+            setSteps("Dip Raw beef, rat, bear, and", "chicken in Cauldron of Thunder", "in Taverley Dungeon (2893,9831).");
+            setTarget("", "Cauldron of Thunder", "", "Enchant Meats", 2893, 9831, 0);
+        }
     } else {
-        setSteps("Talk to Sanfew upstairs in", "Taverley (2899,3429,1) about", "the enchanted meats.");
-        setTarget("Sanfew", "", "", "Talk to Sanfew", 2899, 3429, 1);
+        if (plane == 0) {
+            setSteps("Climb the stairs in Taverley", "(2898,3428) and talk to Sanfew", "upstairs about the meats.");
+            setTarget("", "Staircase", "", "Go Upstairs", 2898, 3428, 0);
+        } else {
+            setSteps("Talk to Sanfew upstairs in", "Taverley (2899,3429,1) about", "the enchanted meats.");
+            setTarget("Sanfew", "", "", "Talk to Sanfew", 2899, 3429, 1);
+        }
     }
 }
 
