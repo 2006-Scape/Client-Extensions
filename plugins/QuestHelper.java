@@ -1,6 +1,6 @@
 // @name Quest Helper
 // @type plugin
-// @version 1.2.6
+// @version 1.3.0
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.
@@ -407,8 +407,20 @@ void updateQuestStep(PluginContext ctx) {
     }
 }
 
+int resolveStateWithVarp(PluginContext ctx, int widgetId, int varp, int completeVal) {
+    int st = getQuestState(ctx, widgetId);
+    if (varp >= completeVal) {
+        return 2;
+    }
+    if (varp > 0 && st == 0) {
+        return 1;
+    }
+    return st;
+}
+
 void resolveCooksAssistant(PluginContext ctx) {
-    int st = getQuestState(ctx, 7333);
+    int varp = ctx.getVarp(29);
+    int st = resolveStateWithVarp(ctx, 7333, varp, 2);
     setStatusFromState(st);
     boolean hasEgg = ctx.hasInventoryItem(1944);
     boolean hasMilk = ctx.hasInventoryItem(1927);
@@ -421,29 +433,41 @@ void resolveCooksAssistant(PluginContext ctx) {
         setSteps("Quest complete!", "Cook's Assistant is finished.", "");
         return;
     }
+    int plane = ctx.getPlane();
     if (st == 0) {
-        setSteps("Talk to the Cook in Lumbridge", "Castle kitchen to start.", "");
-        curDialogueHint = "[1] What's wrong? -> [1] Yes";
-        setTarget("Cook", "", "", "Start Quest", 3207, 3214, 0);
+        if (plane > 0) {
+            setSteps("Climb down Lumbridge Castle", "stairs (3204,3207) and talk to", "the Cook in the kitchen.");
+            setTarget("", "Staircase", "", "Go Downstairs", 3204, 3207, plane);
+        } else {
+            setSteps("Talk to the Cook in Lumbridge", "Castle kitchen to start.", "");
+            curDialogueHint = "[1] What's wrong? -> [1] Yes";
+            setTarget("Cook", "", "", "Start Quest", 3207, 3214, 0);
+        }
         return;
     }
     if (hasEgg && hasMilk && hasFlour) {
-        setSteps("Return to the Cook in Lumbridge", "Kitchen with all 3 ingredients.", "");
-        setTarget("Cook", "", "", "Finish Quest", 3207, 3214, 0);
+        if (plane > 0) {
+            setSteps("Climb down the stairs and", "bring the ingredients to the", "Cook in Lumbridge kitchen.");
+            setTarget("", "Staircase", "", "Go Downstairs", 3204, 3207, plane);
+        } else {
+            setSteps("Return to the Cook in Lumbridge", "Kitchen (items can also be", "handed in one at a time).");
+            setTarget("Cook", "", "", "Give Ingredients", 3207, 3214, 0);
+        }
     } else if (!hasEgg) {
-        setSteps("Pick up an Egg from the chicken", "coop north of Lumbridge.", "");
+        setSteps("Pick up an Egg from the chicken", "farm east across the river.", "");
         setTarget("", "", "Egg", "Take Egg", 3230, 3297, 0);
     } else if (!hasMilk) {
-        setSteps("Bring a Bucket (1925) and milk", "a Dairy cow east of Lumbridge.", "");
+        setSteps("Bring a Bucket (1925) and milk", "a Dairy cow east of the castle.", "");
         setTarget("", "Dairy cow", "", "Milk Cow", 3253, 3272, 0);
     } else {
-        setSteps("Pick Wheat (3161,3296), put in Mill", "hopper, pull lever, and take flour", "with an empty Pot.");
+        setSteps("Pick Wheat (3161,3296), put in Mill", "hopper NW of Lumbridge, pull", "lever, and take flour with Pot.");
         setTarget("", "Wheat", "", "Gather Flour", 3166, 3306, 0);
     }
 }
 
 void resolveSheepShearer(PluginContext ctx) {
-    int st = getQuestState(ctx, 7344);
+    int varp = ctx.getVarp(179);
+    int st = resolveStateWithVarp(ctx, 7344, varp, 21);
     setStatusFromState(st);
     int wool = ctx.getInventoryItemCount(1759);
     boolean hasShears = ctx.hasInventoryItem(1735);
@@ -454,6 +478,7 @@ void resolveSheepShearer(PluginContext ctx) {
         setSteps("Quest complete!", "Sheep Shearer is finished.", "");
         return;
     }
+    int plane = ctx.getPlane();
     if (st == 0) {
         setSteps("Talk to Fred the Farmer NW", "of Lumbridge to start.", "");
         curDialogueHint = "[1] I'm looking for a quest.";
@@ -461,11 +486,21 @@ void resolveSheepShearer(PluginContext ctx) {
         return;
     }
     if (wool >= 20) {
-        setSteps("Return to Fred the Farmer", "with 20 Balls of wool.", "");
-        setTarget("Fred the Farmer", "", "", "Turn in Wool", 3189, 3272, 0);
+        if (plane > 0) {
+            setSteps("Climb down Lumbridge Castle", "stairs (3204,3207) and bring", "20 Balls of wool to Fred.");
+            setTarget("", "Staircase", "", "Go Downstairs", 3204, 3207, plane);
+        } else {
+            setSteps("Return to Fred the Farmer", "with 20 Balls of wool.", "");
+            setTarget("Fred the Farmer", "", "", "Turn in Wool", 3189, 3272, 0);
+        }
     } else if (ctx.getInventoryItemCount(1737) + wool >= 20) {
-        setSteps("Spin your Wool on the Spinning", "wheel on Lumbridge Castle 1st fl.", "");
-        setTarget("", "Spinning wheel", "", "Spin Wool", 3209, 3213, 1);
+        if (plane == 0) {
+            setSteps("Climb Lumbridge Castle stairs", "(3204,3207) to spin your Wool", "on the 1st floor.");
+            setTarget("", "Staircase", "", "Go Upstairs", 3204, 3207, 0);
+        } else {
+            setSteps("Spin your Wool on the Spinning", "wheel on Lumbridge Castle 1st fl.", "");
+            setTarget("", "Spinning wheel", "", "Spin Wool", 3209, 3213, 1);
+        }
     } else {
         setSteps("Shear Sheep in Fred's pasture", "until you have 20 Wool.", "");
         setTarget("Sheep", "", "", "Shear Sheep", 3201, 3266, 0);
@@ -473,7 +508,8 @@ void resolveSheepShearer(PluginContext ctx) {
 }
 
 void resolveRestlessGhost(PluginContext ctx) {
-    int st = getQuestState(ctx, 7337);
+    int varp = ctx.getVarp(107);
+    int st = resolveStateWithVarp(ctx, 7337, varp, 5);
     setStatusFromState(st);
     boolean hasAmulet = ctx.hasInventoryItem(552);
     boolean hasSkull = ctx.hasInventoryItem(553);
@@ -490,12 +526,26 @@ void resolveRestlessGhost(PluginContext ctx) {
         setTarget("Father Aereck", "", "", "Start Quest", 3243, 3206, 0);
         return;
     }
-    if (hasSkull) {
-        setSteps("Use the Ghost's skull on the", "Coffin in Lumbridge Graveyard.", "");
-        setTarget("", "Coffin", "", "Place Skull", 3250, 3193, 0);
-    } else if (hasAmulet) {
-        setSteps("Equip Ghostspeak amulet, speak to", "Ghost at Coffin (3250,3193), then", "search Wizards' Tower Altar (3114,9566).");
-        setTarget("Restless ghost", "Coffin", "", "Ghost / Skull", 3114, 9566, 0);
+    int py = ctx.getPlayerY();
+    if (varp == 4 || hasSkull) {
+        if (py >= 6400) {
+            setSteps("Climb the ladder out of", "Wizards' Tower basement", "(3104,9576) to the Graveyard.");
+            setTarget("", "Ladder", "", "Exit Basement", 3104, 9576, 0);
+        } else {
+            setSteps("Use the Ghost's skull on the", "Coffin in Lumbridge Graveyard.", "");
+            setTarget("", "Coffin", "", "Place Skull", 3250, 3193, 0);
+        }
+    } else if (varp == 3) {
+        if (py < 6400) {
+            setSteps("Enter Wizards' Tower basement", "via the ladder (3104,3162) to", "search the Altar for the skull.");
+            setTarget("", "Ladder", "", "Enter Basement", 3104, 3162, 0);
+        } else {
+            setSteps("Search the Altar in Wizards'", "Tower basement (3114,9566) for", "the Ghost's skull.");
+            setTarget("", "Altar", "", "Search Altar", 3114, 9566, 0);
+        }
+    } else if (varp == 2 || hasAmulet) {
+        setSteps("Equip Ghostspeak amulet and", "speak to the Ghost at the", "Coffin in Lumbridge Graveyard.");
+        setTarget("Restless ghost", "Coffin", "", "Talk to Ghost", 3250, 3193, 0);
     } else {
         setSteps("Talk to Father Urhney in Lumbridge", "Swamp shack for Ghostspeak amulet.", "");
         curDialogueHint = "[2] Father Aereck sent me.";
@@ -504,7 +554,8 @@ void resolveRestlessGhost(PluginContext ctx) {
 }
 
 void resolveRomeoJuliet(PluginContext ctx) {
-    int st = getQuestState(ctx, 7343);
+    int varp = ctx.getVarp(144);
+    int st = resolveStateWithVarp(ctx, 7343, varp, 100);
     setStatusFromState(st);
     boolean hasMsg = ctx.hasInventoryItem(755);
     boolean hasBerries = ctx.hasInventoryItem(753);
@@ -517,29 +568,57 @@ void resolveRomeoJuliet(PluginContext ctx) {
         setSteps("Quest complete!", "Romeo & Juliet is finished.", "");
         return;
     }
+    int plane = ctx.getPlane();
     if (st == 0) {
         setSteps("Talk to Romeo in Varrock Square", "to start the quest.", "");
         curDialogueHint = "[1] Yes, I'll help you.";
         setTarget("Romeo", "", "", "Start Quest", 3211, 3422, 0);
         return;
     }
-    if (hasPotion) {
-        setSteps("Give Cadava potion to Juliet", "west of Varrock, then tell Romeo.", "");
-        setTarget("Juliet", "", "", "Give Potion", 3158, 3426, 1);
-    } else if (hasMsg) {
-        setSteps("Deliver Juliet's Message to", "Romeo in Varrock Square.", "");
-        setTarget("Romeo", "", "", "Deliver Message", 3211, 3422, 0);
-    } else if (hasBerries) {
-        setSteps("Talk to Father Lawrence (3254,3483),", "then bring Cadava berries to", "the Apothecary (3195,3403).");
+    if (varp == 60) {
+        if (plane > 0) {
+            setSteps("Climb down the stairs", "(3156,3435) and return to", "Romeo in Varrock Square.");
+            setTarget("", "Staircase", "", "Go Downstairs", 3156, 3435, plane);
+        } else {
+            setSteps("Return to Romeo in Varrock", "Square to complete the quest.", "");
+            setTarget("Romeo", "", "", "Finish Quest", 3211, 3422, 0);
+        }
+    } else if (varp == 50 || hasPotion) {
+        if (plane == 0) {
+            setSteps("Climb the stairs in Juliet's", "house west of Varrock (3156,3435)", "to give Juliet the potion.");
+            setTarget("", "Staircase", "", "Go Upstairs", 3156, 3435, 0);
+        } else {
+            setSteps("Give Cadava potion to Juliet", "upstairs west of Varrock.", "");
+            setTarget("Juliet", "", "", "Give Potion", 3158, 3426, 1);
+        }
+    } else if (varp == 40 || varp == 45) {
+        setSteps("Pick Cadava berries SE of", "Varrock and bring them to the", "Apothecary (3195,3403).");
         setTarget("Apothecary", "", "", "Make Potion", 3195, 3403, 0);
+    } else if (varp == 30) {
+        setSteps("Talk to Father Lawrence in", "NE Varrock church (3254,3483).", "");
+        setTarget("Father Lawrence", "", "", "Father Lawrence", 3254, 3483, 0);
+    } else if (varp == 20 || hasMsg) {
+        if (plane > 0) {
+            setSteps("Climb down the stairs", "(3156,3435) and deliver", "Juliet's Message to Romeo.");
+            setTarget("", "Staircase", "", "Go Downstairs", 3156, 3435, plane);
+        } else {
+            setSteps("Deliver Juliet's Message to", "Romeo in Varrock Square.", "");
+            setTarget("Romeo", "", "", "Deliver Message", 3211, 3422, 0);
+        }
     } else {
-        setSteps("Talk to Juliet on west Varrock", "balcony (3158,3426,1) and pick", "Cadava berries SE of Varrock.");
-        setTarget("Juliet", "", "", "Talk to Juliet", 3158, 3426, 1);
+        if (plane == 0) {
+            setSteps("Climb the stairs in Juliet's", "house west of Varrock (3156,3435)", "to talk to Juliet.");
+            setTarget("", "Staircase", "", "Go Upstairs", 3156, 3435, 0);
+        } else {
+            setSteps("Talk to Juliet upstairs west", "of Varrock (3158,3426,1).", "");
+            setTarget("Juliet", "", "", "Talk to Juliet", 3158, 3426, 1);
+        }
     }
 }
 
 void resolveRuneMysteries(PluginContext ctx) {
-    int st = getQuestState(ctx, 7335);
+    int varp = ctx.getVarp(63);
+    int st = resolveStateWithVarp(ctx, 7335, varp, 6);
     setStatusFromState(st);
     boolean hasTalisman = ctx.hasInventoryItem(1438);
     boolean hasPackage = ctx.hasInventoryItem(290);
@@ -552,26 +631,52 @@ void resolveRuneMysteries(PluginContext ctx) {
         setSteps("Quest complete!", "Rune Mysteries is finished.", "");
         return;
     }
+    int plane = ctx.getPlane();
+    int py = ctx.getPlayerY();
     if (st == 0) {
-        setSteps("Talk to Duke Horacio on the 1st", "floor of Lumbridge Castle.", "");
-        curDialogueHint = "[1] Have you any quests for me?";
-        setTarget("Duke Horacio", "", "", "Start Quest", 3210, 3220, 1);
+        if (plane == 0) {
+            setSteps("Climb Lumbridge Castle stairs", "(3204,3207) to talk to Duke", "Horacio on the 1st floor.");
+            setTarget("", "Staircase", "", "Go Upstairs", 3204, 3207, 0);
+        } else {
+            setSteps("Talk to Duke Horacio on the 1st", "floor of Lumbridge Castle.", "");
+            curDialogueHint = "[1] Have you any quests for me?";
+            setTarget("Duke Horacio", "", "", "Start Quest", 3210, 3220, 1);
+        }
         return;
     }
-    if (hasNotes) {
-        setSteps("Return the Notes to Sedridor in", "the Wizards' Tower basement.", "");
-        setTarget("Sedridor", "", "", "Finish Quest", 3104, 9571, 0);
-    } else if (hasPackage) {
-        setSteps("Deliver Research package to", "Aubury in Varrock Rune Shop.", "");
-        setTarget("Aubury", "", "", "Give Package", 3253, 3401, 0);
+    if (varp == 3 || hasNotes) {
+        if (py < 6400) {
+            setSteps("Enter Wizards' Tower basement", "via the ladder (3104,3162) to", "return Notes to Sedridor.");
+            setTarget("", "Ladder", "", "Enter Basement", 3104, 3162, 0);
+        } else {
+            setSteps("Return the Notes to Sedridor in", "the Wizards' Tower basement.", "");
+            setTarget("Sedridor", "", "", "Finish Quest", 3104, 9571, 0);
+        }
+    } else if (varp == 2 || hasPackage) {
+        if (py >= 6400) {
+            setSteps("Climb the ladder out of", "Wizards' Tower basement", "(3104,9576) to Varrock.");
+            setTarget("", "Ladder", "", "Exit Basement", 3104, 9576, 0);
+        } else {
+            setSteps("Deliver Research package to", "Aubury in Varrock Rune Shop.", "");
+            setTarget("Aubury", "", "", "Give Package", 3253, 3401, 0);
+        }
     } else {
-        setSteps("Bring Air talisman to Sedridor", "in Wizards' Tower basement.", "");
-        setTarget("Sedridor", "", "", "Talk to Sedridor", 3104, 9571, 0);
+        if (plane > 0) {
+            setSteps("Climb down Lumbridge Castle", "stairs (3204,3207) and go to", "Wizards' Tower.");
+            setTarget("", "Staircase", "", "Go Downstairs", 3204, 3207, plane);
+        } else if (py < 6400) {
+            setSteps("Enter Wizards' Tower basement", "via the ladder (3104,3162) to", "talk to Sedridor.");
+            setTarget("", "Ladder", "", "Enter Basement", 3104, 3162, 0);
+        } else {
+            setSteps("Bring Air talisman to Sedridor", "in Wizards' Tower basement.", "");
+            setTarget("Sedridor", "", "", "Talk to Sedridor", 3104, 9571, 0);
+        }
     }
 }
 
 void resolveDoricsQuest(PluginContext ctx) {
-    int st = getQuestState(ctx, 7336);
+    int varp = ctx.getVarp(31);
+    int st = resolveStateWithVarp(ctx, 7336, varp, 100);
     setStatusFromState(st);
     int clay = ctx.getInventoryItemCount(434);
     int copper = ctx.getInventoryItemCount(436);
@@ -596,7 +701,8 @@ void resolveDoricsQuest(PluginContext ctx) {
 }
 
 void resolveImpCatcher(PluginContext ctx) {
-    int st = getQuestState(ctx, 7340);
+    int varp = ctx.getVarp(160);
+    int st = resolveStateWithVarp(ctx, 7340, varp, 2);
     setStatusFromState(st);
     boolean r = ctx.hasInventoryItem(1470);
     boolean y = ctx.hasInventoryItem(1472);
@@ -611,17 +717,32 @@ void resolveImpCatcher(PluginContext ctx) {
         setSteps("Quest complete!", "Imp Catcher is finished.", "");
         return;
     }
+    int plane = ctx.getPlane();
     if (r && y && b && w) {
-        setSteps("Bring all 4 beads to Wizard", "Mizgog at Wizards' Tower top.", "");
-        setTarget("Wizard Mizgog", "", "", "Turn in Beads", 3104, 3163, 2);
+        if (plane < 2) {
+            setSteps("Climb the stairs in Wizards'", "Tower (3104,3160) to the top", "floor for Wizard Mizgog.");
+            setTarget("", "Staircase", "", "Go Upstairs", 3104, 3160, plane);
+        } else {
+            setSteps("Bring all 4 beads to Wizard", "Mizgog at Wizards' Tower top.", "");
+            setTarget("Wizard Mizgog", "", "", "Turn in Beads", 3104, 3163, 2);
+        }
+    } else if (st == 0) {
+        if (plane < 2) {
+            setSteps("Climb the stairs in Wizards'", "Tower (3104,3160) to talk to", "Wizard Mizgog.");
+            setTarget("", "Staircase", "", "Go Upstairs", 3104, 3160, plane);
+        } else {
+            setSteps("Talk to Wizard Mizgog at", "Wizards' Tower top floor.", "");
+            setTarget("Wizard Mizgog", "", "", "Start Quest", 3104, 3163, 2);
+        }
     } else {
-        setSteps("Kill Imps for 4 beads, then talk", "to Wizard Mizgog at Wizards' Tower.", "");
-        setTarget("Wizard Mizgog", "", "", "Wizards' Tower", 3104, 3163, 2);
+        setSteps("Kill Imps around Karamja or", "Lumbridge/Falador for 4 beads.", "");
+        setTarget("Imp", "", "", "Kill Imps", 3104, 3163, plane);
     }
 }
 
 void resolveWitchsPotion(PluginContext ctx) {
-    int st = getQuestState(ctx, 7348);
+    int varp = ctx.getVarp(67);
+    int st = resolveStateWithVarp(ctx, 7348, varp, 3);
     setStatusFromState(st);
     boolean tail = ctx.hasInventoryItem(300);
     boolean onion = ctx.hasInventoryItem(1957);
@@ -642,9 +763,12 @@ void resolveWitchsPotion(PluginContext ctx) {
         setTarget("Hetty", "", "", "Start Quest", 2968, 3205, 0);
         return;
     }
-    if (tail && onion && burnt && newt) {
-        setSteps("Give ingredients to Hetty, then", "drink from the Cauldron.", "");
-        setTarget("Hetty", "Cauldron", "", "Finish Potion", 2968, 3205, 0);
+    if (varp == 2) {
+        setSteps("Drink from the Cauldron in", "Hetty's house to finish!", "");
+        setTarget("", "Cauldron", "", "Drink Cauldron", 2967, 3205, 0);
+    } else if (tail && onion && burnt && newt) {
+        setSteps("Give the 4 ingredients to", "Hetty in Rimmington.", "");
+        setTarget("Hetty", "", "", "Give Ingredients", 2968, 3205, 0);
     } else {
         setSteps("Gather Rat's tail, Onion, Burnt", "meat, & Eye of newt (Port Sarim).", "");
         setTarget("Hetty", "", "", "Hetty's House", 2968, 3205, 0);
@@ -652,7 +776,8 @@ void resolveWitchsPotion(PluginContext ctx) {
 }
 
 void resolveVampyreSlayer(PluginContext ctx) {
-    int st = getQuestState(ctx, 7347);
+    int varp = ctx.getVarp(178);
+    int st = resolveStateWithVarp(ctx, 7347, varp, 3);
     setStatusFromState(st);
     boolean stake = ctx.hasInventoryItem(1549);
     boolean hammer = ctx.hasInventoryItem(2347);
@@ -671,9 +796,15 @@ void resolveVampyreSlayer(PluginContext ctx) {
         setTarget("Morgan", "", "", "Start Quest", 3098, 3268, 0);
         return;
     }
-    if (stake && hammer) {
-        setSteps("Get Garlic upstairs, enter Draynor", "Manor basement, open Coffin, and", "slay Count Draynor.");
-        setTarget("Count Draynor", "Coffin", "", "Slay Count Draynor", 3078, 9770, 0);
+    int py = ctx.getPlayerY();
+    if (varp == 2 || (stake && hammer)) {
+        if (py < 6400) {
+            setSteps("Enter Draynor Manor, climb", "down the stairs (3116,3358)", "to Count Draynor's coffin.");
+            setTarget("", "Stairs", "", "Enter Basement", 3116, 3358, 0);
+        } else {
+            setSteps("Open the Coffin (3078,9770)", "and slay Count Draynor!", "");
+            setTarget("Count Draynor", "Coffin", "", "Slay Count Draynor", 3078, 9770, 0);
+        }
     } else {
         setSteps("Buy a Beer (1917) and talk to", "Dr Harlow in Blue Moon Inn.", "");
         setTarget("Dr Harlow", "", "", "Get Stake", 3222, 3397, 0);
@@ -681,7 +812,8 @@ void resolveVampyreSlayer(PluginContext ctx) {
 }
 
 void resolvePiratesTreasure(PluginContext ctx) {
-    int st = getQuestState(ctx, 7341);
+    int varp = ctx.getVarp(71);
+    int st = resolveStateWithVarp(ctx, 7341, varp, 4);
     setStatusFromState(st);
     boolean rum = ctx.hasInventoryItem(431);
     boolean key = ctx.hasInventoryItem(432);
@@ -697,19 +829,30 @@ void resolvePiratesTreasure(PluginContext ctx) {
         setSteps("Quest complete!", "Pirate's Treasure is finished.", "");
         return;
     }
+    int plane = ctx.getPlane();
     if (st == 0) {
         setSteps("Talk to Redbeard Frank in", "Port Sarim to start.", "");
         curDialogueHint = "[1] I'm in search of treasure.";
         setTarget("Redbeard Frank", "", "", "Start Quest", 3053, 3251, 0);
         return;
     }
-    if (msg) {
-        setSteps("Bring a Spade to Falador Park", "(2999,3383) and dig!", "");
-        setTarget("", "", "", "Dig Treasure", 2999, 3383, 0);
-    } else if (key) {
-        setSteps("Open Chest upstairs in Varrock", "Blue Moon Inn (3219,3396,1).", "");
-        setTarget("", "Chest", "", "Open Chest", 3219, 3396, 1);
-    } else if (rum) {
+    if (varp == 3 || msg) {
+        if (plane > 0) {
+            setSteps("Climb down Blue Moon Inn stairs", "(3228,3393) and head to", "Falador Park (2999,3383).");
+            setTarget("", "Staircase", "", "Go Downstairs", 3228, 3393, plane);
+        } else {
+            setSteps("Bring a Spade to Falador Park", "(2999,3383) and dig!", "");
+            setTarget("", "", "", "Dig Treasure", 2999, 3383, 0);
+        }
+    } else if (varp == 2 && key) {
+        if (plane == 0) {
+            setSteps("Climb the stairs in Varrock", "Blue Moon Inn (3228,3393)", "to open the Chest.");
+            setTarget("", "Staircase", "", "Go Upstairs", 3228, 3393, 0);
+        } else {
+            setSteps("Open Chest upstairs in Varrock", "Blue Moon Inn (3219,3396,1).", "");
+            setTarget("", "Chest", "", "Open Chest", 3219, 3396, 1);
+        }
+    } else if (varp == 2 || rum) {
         setSteps("Deliver Karamjan rum to", "Redbeard Frank in Port Sarim.", "");
         setTarget("Redbeard Frank", "", "", "Give Rum", 3053, 3251, 0);
     } else {
@@ -719,7 +862,8 @@ void resolvePiratesTreasure(PluginContext ctx) {
 }
 
 void resolveBlackKnights(PluginContext ctx) {
-    int st = getQuestState(ctx, 7332);
+    int varp = ctx.getVarp(130);
+    int st = resolveStateWithVarp(ctx, 7332, varp, 4);
     setStatusFromState(st);
     boolean chain = ctx.hasInventoryItem(1101);
     boolean helm = ctx.hasInventoryItem(1139);
@@ -732,17 +876,37 @@ void resolveBlackKnights(PluginContext ctx) {
         setSteps("Quest complete!", "Black Knights' Fortress done.", "");
         return;
     }
+    int plane = ctx.getPlane();
     if (st == 0) {
-        setSteps("Talk to Sir Amik Varze on", "Falador Castle 2nd floor.", "");
-        setTarget("Sir Amik Varze", "", "", "Start Quest", 2961, 3339, 2);
+        if (plane < 2) {
+            setSteps("Climb Falador Castle stairs", "(2955,3339) to the 2nd floor", "and talk to Sir Amik Varze.");
+            setTarget("", "Staircase", "", "Go Upstairs", 2955, 3339, plane);
+        } else {
+            setSteps("Talk to Sir Amik Varze on", "Falador Castle 2nd floor.", "");
+            setTarget("Sir Amik Varze", "", "", "Start Quest", 2961, 3339, 2);
+        }
         return;
     }
-    setSteps("Equip Iron chainbody & Bronze", "med helm, use Cabbage on hole", "in Fortress (3031,3507,1).");
-    setTarget("", "Hole", "", "Fortress Cauldron", 3031, 3507, 1);
+    if (varp == 3) {
+        if (plane < 2) {
+            setSteps("Climb Falador Castle stairs", "(2955,3339) to return to", "Sir Amik Varze on 2nd floor.");
+            setTarget("", "Staircase", "", "Go Upstairs", 2955, 3339, plane);
+        } else {
+            setSteps("Return to Sir Amik Varze to", "complete the quest.", "");
+            setTarget("Sir Amik Varze", "", "", "Complete Quest", 2961, 3339, 2);
+        }
+    } else if (plane == 0) {
+        setSteps("Equip Iron chainbody & Bronze", "med helm, enter Fortress &", "climb stairs (3015,3516).");
+        setTarget("", "Staircase", "", "Go Upstairs", 3015, 3516, 0);
+    } else {
+        setSteps("Use Cabbage on the Hole in", "Black Knights' Fortress", "(3031,3507,1).");
+        setTarget("", "Hole", "", "Fortress Cauldron", 3031, 3507, 1);
+    }
 }
 
 void resolveKnightsSword(PluginContext ctx) {
-    int st = getQuestState(ctx, 7346);
+    int varp = ctx.getVarp(122);
+    int st = resolveStateWithVarp(ctx, 7346, varp, 7);
     setStatusFromState(st);
     boolean pie = ctx.hasInventoryItem(2325);
     boolean portrait = ctx.hasInventoryItem(666);
@@ -758,28 +922,68 @@ void resolveKnightsSword(PluginContext ctx) {
         setSteps("Quest complete!", "The Knight's Sword is finished.", "");
         return;
     }
+    int plane = ctx.getPlane();
+    int py = ctx.getPlayerY();
     if (st == 0) {
         setSteps("Talk to the Squire in Falador", "Castle courtyard to start.", "");
         setTarget("Squire", "", "", "Start Quest", 2977, 3342, 0);
         return;
     }
     if (sword) {
-        setSteps("Return the Blurite sword to the", "Squire in Falador Castle.", "");
-        setTarget("Squire", "", "", "Finish Quest", 2977, 3342, 0);
-    } else if (ore && bars >= 2) {
-        setSteps("Bring Blurite ore & 2 Iron bars", "to Thurgo at Mudskipper Point.", "");
-        setTarget("Thurgo", "", "", "Forge Sword", 2998, 3145, 0);
-    } else if (portrait) {
-        setSteps("Show Portrait to Thurgo, then", "mine Blurite in Ice Dungeon.", "");
-        setTarget("Thurgo", "", "", "Show Portrait", 2998, 3145, 0);
-    } else {
-        setSteps("Talk to Reldo (3211,3494), give", "Thurgo Redberry pie, & search", "Vyvin's cupboard for Portrait.");
+        if (py >= 6400) {
+            setSteps("Climb the ladder out of Ice", "Dungeon (3009,9550) and return", "the sword to the Squire.");
+            setTarget("", "Ladder", "", "Exit Dungeon", 3009, 9550, 0);
+        } else {
+            setSteps("Return the Blurite sword to the", "Squire in Falador Castle.", "");
+            setTarget("Squire", "", "", "Finish Quest", 2977, 3342, 0);
+        }
+    } else if (varp == 6 && ore && bars >= 2) {
+        if (py >= 6400) {
+            setSteps("Climb the ladder out of Ice", "Dungeon (3009,9550) and bring", "Blurite & 2 Iron bars to Thurgo.");
+            setTarget("", "Ladder", "", "Exit Dungeon", 3009, 9550, 0);
+        } else {
+            setSteps("Bring Blurite ore & 2 Iron bars", "to Thurgo at Mudskipper Point.", "");
+            setTarget("Thurgo", "", "", "Forge Sword", 2998, 3145, 0);
+        }
+    } else if (varp == 6) {
+        if (py < 6400) {
+            setSteps("Enter Asgarnian Ice Dungeon", "(3009,3150) to mine Blurite ore.", "");
+            setTarget("", "Trapdoor", "", "Ice Dungeon", 3009, 3150, 0);
+        } else {
+            setSteps("Mine Blurite ore in Asgarnian", "Ice Dungeon (3049,9566).", "");
+            setTarget("", "", "", "Mine Blurite", 3049, 9566, 0);
+        }
+    } else if (varp == 5 || portrait) {
+        if (plane > 0) {
+            setSteps("Climb down Falador Castle", "stairs (2984,3338) and bring", "Portrait to Thurgo.");
+            setTarget("", "Staircase", "", "Go Downstairs", 2984, 3338, plane);
+        } else {
+            setSteps("Show Sir Vyvin's Portrait to", "Thurgo at Mudskipper Point.", "");
+            setTarget("Thurgo", "", "", "Show Portrait", 2998, 3145, 0);
+        }
+    } else if (varp == 4) {
+        if (plane < 2) {
+            setSteps("Climb Falador Castle stairs", "(2984,3338) to Sir Vyvin's", "room on the 2nd floor.");
+            setTarget("", "Staircase", "", "Go Upstairs", 2984, 3338, plane);
+        } else {
+            setSteps("Search Sir Vyvin's Cupboard", "(2984,3336,2) for the Portrait.", "");
+            setTarget("", "Cupboard", "", "Search Cupboard", 2984, 3336, 2);
+        }
+    } else if (varp == 3) {
+        setSteps("Return to the Squire in Falador", "Castle courtyard about Portrait.", "");
+        setTarget("Squire", "", "", "Talk to Squire", 2977, 3342, 0);
+    } else if (varp == 2) {
+        setSteps("Bring Redberry pie to Thurgo", "at Mudskipper Point (2998,3145).", "");
         setTarget("Thurgo", "", "", "Visit Thurgo", 2998, 3145, 0);
+    } else {
+        setSteps("Talk to Reldo in Varrock", "Palace Library (3211,3494).", "");
+        setTarget("Reldo", "", "", "Talk to Reldo", 3211, 3494, 0);
     }
 }
 
 void resolveShieldOfArrav(PluginContext ctx) {
-    int st = getQuestState(ctx, 7345);
+    int varp = ctx.getVarp(145);
+    int st = resolveStateWithVarp(ctx, 7345, varp, 7);
     setStatusFromState(st);
     if (st == 2) {
         setSteps("Quest complete!", "Shield of Arrav is finished.", "");
@@ -790,12 +994,30 @@ void resolveShieldOfArrav(PluginContext ctx) {
         setTarget("Reldo", "", "", "Start Quest", 3211, 3494, 0);
         return;
     }
-    setSteps("Join Phoenix or Black Arm Gang,", "combine halves, get Certificate", "from Curator, & give to King Roald.");
-    setTarget("King Roald", "", "", "Turn in Certificate", 3222, 3473, 0);
+    if (varp == 6) {
+        setSteps("Bring the Certificate to King", "Roald in Varrock Palace.", "");
+        setTarget("King Roald", "", "", "Turn in Certificate", 3222, 3473, 0);
+    } else if (varp == 5) {
+        setSteps("Combine both Shield halves and", "take to Curator Haig Halen at", "Varrock Museum (3257,3447).");
+        setTarget("Curator Haig Halen", "", "", "Get Certificate", 3257, 3447, 0);
+    } else if (varp == 4) {
+        setSteps("Kill Jonny the Beard in Blue", "Moon Inn for Intel Report, then", "search Phoenix chest.");
+        setTarget("Jonny the Beard", "", "", "Get Report", 3222, 3397, 0);
+    } else if (varp == 3) {
+        setSteps("Talk to Straven at Phoenix", "Gang hideout SE of Varrock.", "");
+        setTarget("Straven", "", "", "Phoenix Hideout", 3249, 3399, 0);
+    } else if (varp == 2) {
+        setSteps("Talk to Baraek in Varrock", "Square (3218,3434) about the", "Phoenix Gang.");
+        setTarget("Baraek", "", "", "Talk to Baraek", 3218, 3434, 0);
+    } else {
+        setSteps("Find Shield of Arrav book in", "Varrock Library & talk to Reldo.", "");
+        setTarget("Reldo", "", "", "Talk to Reldo", 3211, 3494, 0);
+    }
 }
 
 void resolveGertrudesCat(PluginContext ctx) {
-    int st = getQuestState(ctx, 7360);
+    int varp = ctx.getVarp(180);
+    int st = resolveStateWithVarp(ctx, 7360, varp, 6);
     setStatusFromState(st);
     boolean milk = ctx.hasInventoryItem(1927);
     boolean sardine = ctx.hasInventoryItem(1552);
@@ -811,8 +1033,22 @@ void resolveGertrudesCat(PluginContext ctx) {
         setTarget("Gertrude", "", "", "Start Quest", 3151, 3413, 0);
         return;
     }
-    setSteps("Talk to Shilop/Wilough in Varrock", "Square, rescue Fluffs at Lumber", "Yard (3308,3510), return to Gertrude.");
-    setTarget("Gertrude", "", "", "Gertrude's House", 3151, 3413, 0);
+    if (varp == 5) {
+        setSteps("Return to Gertrude west of", "Varrock to claim your reward!", "");
+        setTarget("Gertrude", "", "", "Finish Quest", 3151, 3413, 0);
+    } else if (varp == 4) {
+        setSteps("Search crates in the Lumber", "Yard (3308,3510) for Fluffs'", "kitten, then return to Fluffs.");
+        setTarget("", "Crate", "", "Find Kitten", 3308, 3510, 0);
+    } else if (varp == 3) {
+        setSteps("Talk to Fluffs at the Lumber", "Yard (3308,3510).", "");
+        setTarget("Gertrude's cat", "", "", "Talk to Fluffs", 3308, 3510, 0);
+    } else if (varp == 2) {
+        setSteps("Feed Fluffs a Seasoned sardine", "at the Lumber Yard (3308,3510).", "");
+        setTarget("Gertrude's cat", "", "", "Feed Sardine", 3308, 3510, 0);
+    } else {
+        setSteps("Talk to Shilop/Wilough in Varrock", "Square, then give Fluffs a Bucket", "of milk at Lumber Yard.");
+        setTarget("Gertrude's cat", "", "", "Lumber Yard", 3308, 3510, 0);
+    }
 }
 
 void resolveDruidicRitual(PluginContext ctx) {
@@ -886,7 +1122,8 @@ void resolveDruidicRitual(PluginContext ctx) {
 }
 
 void resolveLostCity(PluginContext ctx) {
-    int st = getQuestState(ctx, 7367);
+    int varp = ctx.getVarp(147);
+    int st = resolveStateWithVarp(ctx, 7367, varp, 6);
     setStatusFromState(st);
     boolean branch = ctx.hasInventoryItem(771);
     boolean staff = ctx.hasInventoryItem(772);
@@ -898,16 +1135,19 @@ void resolveLostCity(PluginContext ctx) {
         return;
     }
     if (st == 0) {
-        setSteps("Talk to Warrior in Lumbridge", "Swamp, then chop Tree (3139,3212)", "to find Shamus.");
+        setSteps("Talk to Warrior in Lumbridge", "Swamp to start Lost City.", "");
         setTarget("Warrior", "", "", "Start Quest", 3151, 3207, 0);
         return;
     }
     if (staff) {
         setSteps("Equip Dramen staff and enter", "the shed in Lumbridge Swamp.", "");
         setTarget("", "Door", "", "Enter Zanaris", 3201, 3169, 0);
-    } else {
+    } else if (varp >= 2) {
         setSteps("Go to Entrana (no gear), kill", "Tree Spirit, chop Dramen tree,", "and fletch Dramen staff.");
-        setTarget("Shamus", "Dramen tree", "", "Entrana / Zanaris", 3201, 3169, 0);
+        setTarget("", "Dramen tree", "", "Entrana / Dramen", 2860, 3337, 0);
+    } else {
+        setSteps("Chop the Tree in Lumbridge", "Swamp (3139,3212) to find Shamus.", "");
+        setTarget("Shamus", "Tree", "", "Find Shamus", 3139, 3212, 0);
     }
 }
 
