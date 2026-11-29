@@ -1,6 +1,6 @@
 // @name Woodcutter
 // @author 2006Scape
-// @version 1.2.7
+// @version 1.2.8
 // @minApi 1.0.0
 // @desc Chops selected tree types and optionally burns or drops logs
 // @type script
@@ -31,7 +31,7 @@ void onStart(ctx) {
     }
 }
 
-void onXpGained(skillId, deltaXp) {
+void onXpGained(ctx, skillId, deltaXp) {
     if (skillId == 8) {
         wcXpGained = wcXpGained + deltaXp;
     } else if (skillId == 11) {
@@ -39,8 +39,8 @@ void onXpGained(skillId, deltaXp) {
     }
 }
 
-void onChatMessage(type, sender, message) {
-    if (message != null && (message.contains("cannot light a fire") || message.contains("can't light a fire"))) {
+void onChatMessage(ctx, type, sender, message) {
+    if (message != null && (message.contains("cannot light a fire") || message.contains("can't light a fire") || message.contains("You can't do that"))) {
         cantLightHere = true;
         waitingForFire = false;
     }
