@@ -1,6 +1,6 @@
 // @name Barrows Helper
 // @type plugin
-// @version 1.0.0
+// @version 1.0.1
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Barrows Helper with brother kill checklist, dig mound highlights, crypt navigation, prayer hints, and chest tracking.
@@ -38,28 +38,30 @@ int lastPathTargetX = -1;
 int lastPathTargetY = -1;
 
 void onStart(PluginContext ctx) {
-    loadConfig(ctx);
+    pluginActive = true;
     resetRun();
 }
 
-void onStop() {
+void onStop(PluginContext ctx) {
     questPath = null;
+}
+
+boolean toBool(Object val) {
+    if (val == null) {
+        return false;
+    }
+    String s = val + "";
+    return "true".equalsIgnoreCase(s);
 }
 
 void onConfigChanged(String key, Object value) {
     if ("alwaysShow".equals(key)) {
-        alwaysShow = (value instanceof Boolean) ? ((Boolean) value).booleanValue() : "true".equals(String.valueOf(value));
+        alwaysShow = toBool(value);
     } else if ("showWorldMarkers".equals(key)) {
-        showWorldMarkers = (value instanceof Boolean) ? ((Boolean) value).booleanValue() : "true".equals(String.valueOf(value));
+        showWorldMarkers = toBool(value);
     } else if ("highlightColor".equals(key)) {
-        highlightColor = String.valueOf(value);
+        highlightColor = value + "";
     }
-}
-
-void loadConfig(PluginContext ctx) {
-    alwaysShow = ctx.getConfigBoolean("alwaysShow", false);
-    showWorldMarkers = ctx.getConfigBoolean("showWorldMarkers", true);
-    highlightColor = ctx.getConfigString("highlightColor", "Cyan");
 }
 
 void resetRun() {
@@ -282,7 +284,7 @@ void drawBrotherLine(PluginGraphics g, String name, boolean killed, int x, int y
     }
 }
 
-void onRenderOverlay(PluginGraphics g, PluginContext ctx) {
+void onRenderOverlay(PluginContext ctx, PluginGraphics g) {
     if (!pluginActive || !ctx.isLoggedIn()) {
         return;
     }
