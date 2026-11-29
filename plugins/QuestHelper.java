@@ -1,6 +1,6 @@
 // @name Quest Helper
 // @type plugin
-// @version 1.2.4
+// @version 1.2.5
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.
@@ -828,10 +828,13 @@ void resolveDruidicRitual(PluginContext ctx) {
     boolean eRat = ctx.hasInventoryItem(523);
     boolean eBear = ctx.hasInventoryItem(524);
     boolean eChick = ctx.hasInventoryItem(525);
-    addReqItem("Raw/Ench. beef", ctx.hasInventoryItem(2132) || eBeef);
-    addReqItem("Raw/Ench. rat meat", ctx.hasInventoryItem(2134) || eRat);
-    addReqItem("Raw/Ench. bear meat", ctx.hasInventoryItem(2136) || eBear);
-    addReqItem("Raw/Ench. chicken", ctx.hasInventoryItem(2138) || eChick);
+    boolean meatsTurnedIn = (st == 2 || varp >= 3 || journalDruidic.contains("gave sanfew"));
+    if (!meatsTurnedIn) {
+        addReqItem("Raw/Ench. beef", ctx.hasInventoryItem(2132) || eBeef);
+        addReqItem("Raw/Ench. rat meat", ctx.hasInventoryItem(2134) || eRat);
+        addReqItem("Raw/Ench. bear meat", ctx.hasInventoryItem(2136) || eBear);
+        addReqItem("Raw/Ench. chicken", ctx.hasInventoryItem(2138) || eChick);
+    }
 
     if (st == 2) {
         setSteps("Quest complete!", "Druidic Ritual is finished.", "");
