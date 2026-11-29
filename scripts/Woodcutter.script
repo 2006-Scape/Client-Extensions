@@ -1,6 +1,6 @@
 // @name Woodcutter
 // @author 2006Scape
-// @version 1.2.5
+// @version 1.2.6
 // @minApi 1.0.0
 // @desc Chops selected tree types and optionally burns or drops logs
 // @type script
@@ -12,7 +12,6 @@ String logAction = "Drop";
 boolean burningLogs = false;
 boolean waitingForFire = false;
 boolean cantLightHere = false;
-long fireStartTime = 0L;
 int fireStartXp = 0;
 int fireStartX = 0;
 int fireStartY = 0;
@@ -48,15 +47,27 @@ void onConfigChanged(key, value) {
     }
 }
 
-boolean hasFireAt(ctx, int wx, int wy) {
+boolean hasFireAt(ctx, wx, wy) {
     List fires = ctx.objects(3).named("Fire").all();
-    if (fires != null) {
-        for (int i = 0; i < fires.size(); i++) {
-            Object f = fires.get(i);
-            if (f != null && f.worldX == wx && f.worldY == wy) {
-                return true;
-            }
+    if (fires == null) {
+        return false;
+    }
+    int i = 0;
+    int sz = fires.size();
+    while (i < sz) {
+        Object f = fires.get(i);
+        if (f != null && f.worldX == wx && f.worldY == wy) {
+            return true;
         }
+        i = i + 1;
+    }
+    return false;
+}
+
+boolean tryMoveTile(ctx, tx, ty) {
+    if (ctx.isTileWalkable(tx, ty) && !hasFireAt(ctx, tx, ty)) {
+        ctx.walkTo(tx, ty);
+        return true;
     }
     return false;
 }
@@ -64,16 +75,18 @@ boolean hasFireAt(ctx, int wx, int wy) {
 boolean moveToClearTile(ctx) {
     int px = ctx.getPlayerX();
     int py = ctx.getPlayerY();
-    int[] dx = new int[]{ -1, 1, 0, 0, -2, 2, 0, 0, -1, 1, -1, 1 };
-    int[] dy = new int[]{ 0, 0, -1, 1, 0, 0, -2, 2, -1, -1, 1, 1 };
-    for (int i = 0; i < dx.length; i++) {
-        int tx = px + dx[i];
-        int ty = py + dy[i];
-        if (ctx.isTileWalkable(tx, ty) && !hasFireAt(ctx, tx, ty)) {
-            ctx.walkTo(tx, ty);
-            return true;
-        }
-    }
+    if (tryMoveTile(ctx, px - 1, py)) { return true; }
+    if (tryMoveTile(ctx, px + 1, py)) { return true; }
+    if (tryMoveTile(ctx, px, py - 1)) { return true; }
+    if (tryMoveTile(ctx, px, py + 1)) { return true; }
+    if (tryMoveTile(ctx, px - 2, py)) { return true; }
+    if (tryMoveTile(ctx, px + 2, py)) { return true; }
+    if (tryMoveTile(ctx, px, py - 2)) { return true; }
+    if (tryMoveTile(ctx, px, py + 2)) { return true; }
+    if (tryMoveTile(ctx, px - 1, py - 1)) { return true; }
+    if (tryMoveTile(ctx, px + 1, py - 1)) { return true; }
+    if (tryMoveTile(ctx, px - 1, py + 1)) { return true; }
+    if (tryMoveTile(ctx, px + 1, py + 1)) { return true; }
     return false;
 }
 
@@ -91,7 +104,6 @@ int loop(ctx) {
     }
 
     if (waitingForFire) {
-        long elapsed = System.currentTimeMillis() - fireStartTime;
         if (ctx.getSkillXp(11) > fireStartXp || ctx.getPlayerX() != fireStartX || ctx.getPlayerY() != fireStartY) {
             waitingForFire = false;
             cantLightHere = false;
@@ -106,13 +118,12 @@ int loop(ctx) {
             script.setStatus("Lighting fire...");
             return 250;
         }
-        if (!fireAnimSeen && elapsed > 5000 && ctx.isPlayerIdle()) {
-            // Firemaking never started
+        if (!fireAnimSeen && script.hasElapsed("fire", 5000) && ctx.isPlayerIdle()) {
             waitingForFire = false;
             cantLightHere = true;
             return 200;
         }
-        if (elapsed > 20000) {
+        if (script.hasElapsed("fire", 20000)) {
             waitingForFire = false;
             return 300;
         }
@@ -150,7 +161,7 @@ int loop(ctx) {
                     }
                 }
                 script.setStatus("Lighting " + logs.name);
-                fireStartTime = System.currentTimeMillis();
+                script.markTimer("fire");
                 fireStartXp = ctx.getSkillXp(11);
                 fireStartX = px;
                 fireStartY = py;
