@@ -1,6 +1,6 @@
 // @name Woodcutter
 // @author 2006Scape
-// @version 1.2.3
+// @version 1.2.4
 // @minApi 1.0.0
 // @desc Chops selected tree types and optionally burns or drops logs
 // @type script
@@ -53,7 +53,7 @@ boolean hasFireAt(ctx, int wx, int wy) {
     if (fires != null) {
         for (int i = 0; i < fires.size(); i++) {
             Object f = fires.get(i);
-            if (f != null && f.x == wx && f.y == wy) {
+            if (f != null && f.worldX == wx && f.worldY == wy) {
                 return true;
             }
         }
@@ -106,7 +106,7 @@ int loop(ctx) {
             script.setStatus("Lighting fire...");
             return 250;
         }
-        if (!fireAnimSeen && elapsed > 3000 && ctx.isPlayerIdle()) {
+        if (!fireAnimSeen && elapsed > 5000 && ctx.isPlayerIdle()) {
             // Firemaking never started
             waitingForFire = false;
             cantLightHere = true;
@@ -121,15 +121,25 @@ int loop(ctx) {
     }
 
     if (logAction == "Burn" && (burningLogs || ctx.isInventoryFull())) {
+        if (!ctx.isPlayerIdle()) {
+            script.setStatus("Moving to clear tile...");
+            return 300;
+        }
+        if (!ctx.isInventoryFull()) {
+            Object groundLog = ctx.groundItems().named("Logs", "Oak logs", "Willow logs", "Maple logs", "Yew logs", "Magic logs").within(1).nearest();
+            int px = ctx.getPlayerX();
+            int py = ctx.getPlayerY();
+            if (groundLog != null && ((groundLog.worldX == px && groundLog.worldY == py) || (groundLog.worldX == fireStartX && groundLog.worldY == fireStartY))) {
+                script.setStatus("Picking up unlit " + groundLog.name);
+                ctx.takeGroundItem(groundLog);
+                return ctx.randomDelay(500, 700);
+            }
+        }
         Object logs = ctx.inventory().named("Logs", "Oak logs", "Willow logs", "Maple logs", "Yew logs", "Magic logs").first();
         if (logs != null) {
             Object tinderbox = ctx.inventory().named("Tinderbox").first();
             if (tinderbox != null) {
                 burningLogs = true;
-                if (!ctx.isPlayerIdle()) {
-                    script.setStatus("Moving to clear tile...");
-                    return 300;
-                }
                 int px = ctx.getPlayerX();
                 int py = ctx.getPlayerY();
                 if (cantLightHere || hasFireAt(ctx, px, py)) {
