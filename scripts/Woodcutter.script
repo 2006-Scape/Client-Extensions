@@ -1,6 +1,6 @@
 // @name Woodcutter
 // @author 2006Scape
-// @version 1.2.8
+// @version 1.2.9
 // @minApi 1.0.0
 // @desc Chops selected tree types and optionally burns or drops logs
 // @type script
@@ -18,11 +18,17 @@ int fireStartY = 0;
 boolean fireAnimSeen = false;
 int wcXpGained = 0;
 int fmXpGained = 0;
+boolean wasChopping = false;
+int lastTreeX = -1;
+int lastTreeY = -1;
 
 void onStart(ctx) {
     burningLogs = false;
     waitingForFire = false;
     cantLightHere = false;
+    wasChopping = false;
+    lastTreeX = -1;
+    lastTreeY = -1;
     wcXpGained = 0;
     fmXpGained = 0;
     script.setStatus("Starting Woodcutter (" + treeType + ")");
@@ -203,12 +209,37 @@ int loop(ctx) {
     }
 
     if (!ctx.isPlayerIdle()) {
+        wasChopping = true;
         script.setStatus("Chopping " + treeType + "...");
         return ctx.randomDelay(600, 900);
     }
 
-    Object tree = ctx.objects(18).named(treeType).hasAction("Chop down").reachable().nearest();
+    if (wasChopping) {
+        wasChopping = false;
+        script.markTimer("chopDone");
+        return 600;
+    }
+
+    List trees = ctx.objects(18).named(treeType).hasAction("Chop down").reachable().all();
+    Object tree = null;
+    if (trees != null) {
+        int ti = 0;
+        int tsz = trees.size();
+        while (ti < tsz) {
+            Object cand = trees.get(ti);
+            if (cand != null) {
+                boolean sameRecent = (cand.worldX == lastTreeX && cand.worldY == lastTreeY && !script.hasElapsed("chopDone", 4000));
+                if (!sameRecent) {
+                    tree = cand;
+                    break;
+                }
+            }
+            ti = ti + 1;
+        }
+    }
     if (tree != null) {
+        lastTreeX = tree.worldX;
+        lastTreeY = tree.worldY;
         script.setStatus("Chopping " + tree.name);
         ctx.interactObject(tree, "Chop down");
         return ctx.randomDelay(1400, 1800);
