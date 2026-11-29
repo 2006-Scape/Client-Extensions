@@ -48,7 +48,7 @@
     {
       "id": "barrows-helper",
       "name": "Barrows Helper",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",
