@@ -1,6 +1,6 @@
 // @name Woodcutter
 // @author 2006Scape
-// @version 1.2.9
+// @version 1.2.10
 // @minApi 1.0.0
 // @desc Chops selected tree types and optionally burns or drops logs
 // @type script
@@ -228,7 +228,7 @@ int loop(ctx) {
         while (ti < tsz) {
             Object cand = trees.get(ti);
             if (cand != null) {
-                boolean sameRecent = (cand.worldX == lastTreeX && cand.worldY == lastTreeY && !script.hasElapsed("chopDone", 4000));
+                boolean sameRecent = (cand.worldX == lastTreeX && cand.worldY == lastTreeY && !script.hasElapsed("chopDone", 1200));
                 if (!sameRecent) {
                     tree = cand;
                     break;
