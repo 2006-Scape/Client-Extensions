@@ -1,6 +1,6 @@
 // @name Barrows Helper
 // @type plugin
-// @version 1.0.1
+// @version 1.0.2
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Barrows Helper with brother kill checklist, dig mound highlights, crypt navigation, prayer hints, and chest tracking.
@@ -318,7 +318,7 @@ void onRenderOverlay(PluginContext ctx, PluginGraphics g) {
     }
 
     int panelW = 220;
-    int panelH = 148;
+    int panelH = 134;
     int px = 8;
     int py = 24;
     if (g.getViewportWidth() - 16 < panelW) {
@@ -355,6 +355,4 @@ void onRenderOverlay(PluginContext ctx, PluginGraphics g) {
     y += 13;
     drawBrotherLine(g, "Guthan", killedGuthan, px + 7, y);
     drawBrotherLine(g, "Dharok", killedDharok, col2, y);
-    y += 15;
-    g.drawStringTruncated("Cmd: ::bh | ::bh reset", px + 7, y, innerW, 0xA09484, true);
 }
