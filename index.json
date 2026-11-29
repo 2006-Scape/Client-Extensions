@@ -46,17 +46,6 @@
       "downloadUrl": "https://raw.githubusercontent.com/Dark98/2006scape-plugins/main/scripts/Woodcutter.script"
     },
     {
-      "id": "quest-helper",
-      "name": "Quest Helper",
-      "version": "1.3.1",
-      "minApi": "1.0.0",
-      "type": "plugin",
-      "author": "2006Scape",
-      "description": "RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.",
-      "fileName": "QuestHelper.java",
-      "downloadUrl": "https://raw.githubusercontent.com/Dark98/2006scape-plugins/main/plugins/QuestHelper.java"
-    },
-    {
       "id": "barrows-helper",
       "name": "Barrows Helper",
       "version": "1.0.0",
@@ -66,6 +55,17 @@
       "description": "RuneLite-style Barrows Helper with brother kill checklist, dig mound highlights, crypt navigation, prayer hints, and chest tracking.",
       "fileName": "BarrowsHelper.java",
       "downloadUrl": "https://raw.githubusercontent.com/Dark98/2006scape-plugins/main/plugins/BarrowsHelper.java"
+    },
+    {
+      "id": "quest-helper",
+      "name": "Quest Helper",
+      "version": "1.3.1",
+      "minApi": "1.0.0",
+      "type": "plugin",
+      "author": "2006Scape",
+      "description": "RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.",
+      "fileName": "QuestHelper.java",
+      "downloadUrl": "https://raw.githubusercontent.com/Dark98/2006scape-plugins/main/plugins/QuestHelper.java"
     }
   ]
 }
