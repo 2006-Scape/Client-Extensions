@@ -1,6 +1,6 @@
 // @name Woodcutter
 // @author 2006Scape
-// @version 1.2.2
+// @version 1.2.3
 // @minApi 1.0.0
 // @desc Chops selected tree types and optionally burns or drops logs
 // @type script
@@ -11,6 +11,7 @@ String treeType = "Tree";
 String logAction = "Drop";
 boolean burningLogs = false;
 boolean waitingForFire = false;
+boolean cantLightHere = false;
 long fireStartTime = 0L;
 int fireStartXp = 0;
 int fireStartX = 0;
@@ -20,9 +21,17 @@ boolean fireAnimSeen = false;
 void onStart(ctx) {
     burningLogs = false;
     waitingForFire = false;
+    cantLightHere = false;
     script.setStatus("Starting Woodcutter (" + treeType + ")");
     if (ctx != null) {
         ctx.sendClientMessage("Woodcutter started (" + treeType + " / " + logAction + ")!");
+    }
+}
+
+void onChatMessage(type, sender, message) {
+    if (message != null && (message.contains("cannot light a fire") || message.contains("can't light a fire"))) {
+        cantLightHere = true;
+        waitingForFire = false;
     }
 }
 
@@ -34,8 +43,38 @@ void onConfigChanged(key, value) {
         if (logAction != "Burn") {
             burningLogs = false;
             waitingForFire = false;
+            cantLightHere = false;
         }
     }
+}
+
+boolean hasFireAt(ctx, int wx, int wy) {
+    List fires = ctx.objects(3).named("Fire").toList();
+    if (fires != null) {
+        for (int i = 0; i < fires.size(); i++) {
+            Object f = fires.get(i);
+            if (f != null && f.x == wx && f.y == wy) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+boolean moveToClearTile(ctx) {
+    int px = ctx.getPlayerX();
+    int py = ctx.getPlayerY();
+    int[] dx = new int[]{ -1, 1, 0, 0, -2, 2, 0, 0, -1, 1, -1, 1 };
+    int[] dy = new int[]{ 0, 0, -1, 1, 0, 0, -2, 2, -1, -1, 1, 1 };
+    for (int i = 0; i < dx.length; i++) {
+        int tx = px + dx[i];
+        int ty = py + dy[i];
+        if (ctx.isTileWalkable(tx, ty) && !hasFireAt(ctx, tx, ty)) {
+            ctx.walkTo(tx, ty);
+            return true;
+        }
+    }
+    return false;
 }
 
 int loop(ctx) {
@@ -55,23 +94,25 @@ int loop(ctx) {
         long elapsed = System.currentTimeMillis() - fireStartTime;
         if (ctx.getSkillXp(11) > fireStartXp || ctx.getPlayerX() != fireStartX || ctx.getPlayerY() != fireStartY) {
             waitingForFire = false;
+            cantLightHere = false;
             return ctx.randomDelay(300, 500);
+        }
+        if (cantLightHere) {
+            waitingForFire = false;
+            return 200;
         }
         if (ctx.getPlayerAnim() != -1) {
             fireAnimSeen = true;
             script.setStatus("Lighting fire...");
             return 250;
         }
-        if (fireAnimSeen && ctx.isPlayerIdle()) {
-            waitingForFire = false;
-            return ctx.randomDelay(250, 400);
-        }
         if (!fireAnimSeen && elapsed > 3000 && ctx.isPlayerIdle()) {
-            // Firemaking never started (e.g. "You can't light a fire here.")
+            // Firemaking never started
             waitingForFire = false;
-            return ctx.randomDelay(300, 500);
+            cantLightHere = true;
+            return 200;
         }
-        if (elapsed > 15000) {
+        if (elapsed > 20000) {
             waitingForFire = false;
             return 300;
         }
@@ -85,11 +126,24 @@ int loop(ctx) {
             Object tinderbox = ctx.inventory().named("Tinderbox").first();
             if (tinderbox != null) {
                 burningLogs = true;
+                if (!ctx.isPlayerIdle()) {
+                    script.setStatus("Moving to clear tile...");
+                    return 300;
+                }
+                int px = ctx.getPlayerX();
+                int py = ctx.getPlayerY();
+                if (cantLightHere || hasFireAt(ctx, px, py)) {
+                    cantLightHere = false;
+                    if (moveToClearTile(ctx)) {
+                        script.setStatus("Finding clear tile...");
+                        return ctx.randomDelay(700, 1000);
+                    }
+                }
                 script.setStatus("Lighting " + logs.name);
                 fireStartTime = System.currentTimeMillis();
                 fireStartXp = ctx.getSkillXp(11);
-                fireStartX = ctx.getPlayerX();
-                fireStartY = ctx.getPlayerY();
+                fireStartX = px;
+                fireStartY = py;
                 fireAnimSeen = false;
                 waitingForFire = true;
                 ctx.useItemOnItem(tinderbox.slot, logs.slot);
