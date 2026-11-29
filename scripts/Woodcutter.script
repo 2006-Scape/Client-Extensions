@@ -1,6 +1,6 @@
 // @name Woodcutter
 // @author 2006Scape
-// @version 1.2.1
+// @version 1.2.2
 // @minApi 1.0.0
 // @desc Chops selected tree types and optionally burns or drops logs
 // @type script
@@ -9,8 +9,17 @@
 
 String treeType = "Tree";
 String logAction = "Drop";
+boolean burningLogs = false;
+boolean waitingForFire = false;
+long fireStartTime = 0L;
+int fireStartXp = 0;
+int fireStartX = 0;
+int fireStartY = 0;
+boolean fireAnimSeen = false;
 
 void onStart(ctx) {
+    burningLogs = false;
+    waitingForFire = false;
     script.setStatus("Starting Woodcutter (" + treeType + ")");
     if (ctx != null) {
         ctx.sendClientMessage("Woodcutter started (" + treeType + " / " + logAction + ")!");
@@ -22,6 +31,10 @@ void onConfigChanged(key, value) {
         treeType = value;
     } else if (key == "logAction") {
         logAction = value;
+        if (logAction != "Burn") {
+            burningLogs = false;
+            waitingForFire = false;
+        }
     }
 }
 
@@ -38,19 +51,60 @@ int loop(ctx) {
         script.resetWatchdog();
     }
 
+    if (waitingForFire) {
+        long elapsed = System.currentTimeMillis() - fireStartTime;
+        if (ctx.getSkillXp(11) > fireStartXp || ctx.getPlayerX() != fireStartX || ctx.getPlayerY() != fireStartY) {
+            waitingForFire = false;
+            return ctx.randomDelay(300, 500);
+        }
+        if (ctx.getPlayerAnim() != -1) {
+            fireAnimSeen = true;
+            script.setStatus("Lighting fire...");
+            return 250;
+        }
+        if (fireAnimSeen && ctx.isPlayerIdle()) {
+            waitingForFire = false;
+            return ctx.randomDelay(250, 400);
+        }
+        if (!fireAnimSeen && elapsed > 3000 && ctx.isPlayerIdle()) {
+            // Firemaking never started (e.g. "You can't light a fire here.")
+            waitingForFire = false;
+            return ctx.randomDelay(300, 500);
+        }
+        if (elapsed > 15000) {
+            waitingForFire = false;
+            return 300;
+        }
+        script.setStatus("Waiting for fire...");
+        return 250;
+    }
+
+    if (logAction == "Burn" && (burningLogs || ctx.isInventoryFull())) {
+        Object logs = ctx.inventory().named("Logs", "Oak logs", "Willow logs", "Maple logs", "Yew logs", "Magic logs").first();
+        if (logs != null) {
+            Object tinderbox = ctx.inventory().named("Tinderbox").first();
+            if (tinderbox != null) {
+                burningLogs = true;
+                script.setStatus("Lighting " + logs.name);
+                fireStartTime = System.currentTimeMillis();
+                fireStartXp = ctx.getSkillXp(11);
+                fireStartX = ctx.getPlayerX();
+                fireStartY = ctx.getPlayerY();
+                fireAnimSeen = false;
+                waitingForFire = true;
+                ctx.useItemOnItem(tinderbox.slot, logs.slot);
+                return 300;
+            }
+            burningLogs = false;
+            script.setStatus("Need Tinderbox to burn");
+            return 1000;
+        }
+        burningLogs = false;
+    }
+
     if (ctx.isInventoryFull()) {
         Object logs = ctx.inventory().named("Logs", "Oak logs", "Willow logs", "Maple logs", "Yew logs", "Magic logs").first();
         if (logs != null) {
-            if (logAction == "Burn") {
-                Object tinderbox = ctx.inventory().named("Tinderbox").first();
-                if (tinderbox != null) {
-                    script.setStatus("Lighting " + logs.name);
-                    ctx.useItemOnItem(tinderbox.slot, logs.slot);
-                    return ctx.randomDelay(1400, 1800);
-                }
-                script.setStatus("Need Tinderbox to burn");
-                return 1000;
-            }
             if (logAction == "Drop") {
                 script.setStatus("Dropping " + logs.name);
                 ctx.dropInventoryItem(logs.slot);
