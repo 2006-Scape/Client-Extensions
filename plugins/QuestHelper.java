@@ -1,6 +1,6 @@
 // @name Quest Helper
 // @type plugin
-// @version 1.3.0
+// @version 1.3.1
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.
@@ -207,7 +207,7 @@ void updateQuestPath(PluginContext ctx) {
     lastPathPlayerY = py;
     lastPathTargetX = curTargetX;
     lastPathTargetY = curTargetY;
-    questPath = ctx.findPath(curTargetX, curTargetY, 64, true);
+    questPath = ctx.findPath(curTargetX, curTargetY, 64, true, true);
 }
 
 int getQuestState(PluginContext ctx, int widgetId) {
