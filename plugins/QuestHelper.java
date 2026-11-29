@@ -1,6 +1,6 @@
 // @name Quest Helper
 // @type plugin
-// @version 1.2.5
+// @version 1.2.6
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.
@@ -1071,7 +1071,7 @@ void onRenderOverlay(PluginContext ctx, PluginGraphics g) {
 
     if (hasDlg > 0) {
         y += 2;
-        g.drawStringTruncated("Dlg: " + curDialogueHint, px + 7, y, innerW, 0x66E0FF, true);
+        g.drawStringTruncated("Option: " + curDialogueHint, px + 7, y, innerW, 0x66E0FF, true);
         y += 12;
     }
 

@@ -48,7 +48,7 @@
     {
       "id": "quest-helper",
       "name": "Quest Helper",
-      "version": "1.2.5",
+      "version": "1.2.6",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",
