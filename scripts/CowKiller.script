@@ -1,6 +1,6 @@
 // @name Cow Killer
 // @author 2006Scape
-// @version 1.1.9
+// @version 1.1.10
 // @minApi 1.0.0
 // @desc Attacks cows, picks up and buries bones for Prayer XP, and loots cowhides.
 // @type script
@@ -344,7 +344,9 @@ int handleBanking(ctx) {
     int px = ctx.getPlayerX();
     if (!depositingDone) {
         if (!exitedPasture) {
-            if (px >= 3268 || ctx.isAt(3247, 3267, 2)) {
+            boolean inPasture = ctx.isAt(anchorX, anchorY, maxRadius) && px >= 3253 && px <= 3265
+                    && ctx.canReach(anchorX, anchorY, maxRadius + 6, false);
+            if (px >= 3268 || ctx.isAt(3247, 3267, 2) || !inPasture) {
                 exitedPasture = true;
             } else {
                 if (!ctx.isAt(3254, 3267, 3)) {
