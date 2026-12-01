@@ -1,6 +1,6 @@
 // @name Cow Killer
 // @author 2006Scape
-// @version 1.1.6
+// @version 1.1.7
 // @minApi 1.0.0
 // @desc Attacks cows, picks up and buries bones for Prayer XP, and loots cowhides.
 // @type script
@@ -306,13 +306,21 @@ int handlePastureGateIfClosed(ctx) {
             Object g = gates.get(gi);
             gi++;
             if (g != null && !PluginContext.isOpenGateOrDoor(g)) {
-                int dAnchor = Math.max(Math.abs(g.worldX - anchorX), Math.abs(g.worldY - anchorY));
-                int dPasture = Math.max(Math.abs(g.worldX - 3253), Math.abs(g.worldY - 3267));
-                if (dAnchor <= 18 || dPasture <= 8) {
-                    int d = g.getDistance();
-                    if (d < bestDist) {
-                        bestDist = d;
-                        bestGate = g;
+                boolean gateReachable = g.getDistance() <= 1
+                        || ctx.canReach(g.worldX, g.worldY, 16, false)
+                        || ctx.canReach(g.worldX + 1, g.worldY, 16, false)
+                        || ctx.canReach(g.worldX - 1, g.worldY, 16, false)
+                        || ctx.canReach(g.worldX, g.worldY + 1, 16, false)
+                        || ctx.canReach(g.worldX, g.worldY - 1, 16, false);
+                if (gateReachable) {
+                    int dAnchor = Math.max(Math.abs(g.worldX - anchorX), Math.abs(g.worldY - anchorY));
+                    int dPasture = Math.max(Math.abs(g.worldX - 3253), Math.abs(g.worldY - 3267));
+                    if (dAnchor <= 18 || dPasture <= 8) {
+                        int d = g.getDistance();
+                        if (d < bestDist) {
+                            bestDist = d;
+                            bestGate = g;
+                        }
                     }
                 }
             }
