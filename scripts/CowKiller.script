@@ -1,6 +1,6 @@
 // @name Cow Killer
 // @author 2006Scape
-// @version 1.1.10
+// @version 1.1.11
 // @minApi 1.0.0
 // @desc Attacks cows, picks up and buries bones for Prayer XP, and loots cowhides.
 // @type script
@@ -18,7 +18,6 @@
 // @config withdrawFoodOnBank|Restock Bread at Bank|bool|false
 // @config useSpecialAttack|Use Special Attack|bool|true
 // @config showDebugOverlay|Debug Path Overlay|bool|false
-// @config maxRadius|Max Radius|int|18|5|35
 
 boolean attackCows = true;
 boolean attackCalves = true;
@@ -88,8 +87,6 @@ void onConfigChanged(key, value) {
         useSpecialAttack = value;
     } else if (key == "showDebugOverlay") {
         showDebugOverlay = value;
-    } else if (key == "maxRadius") {
-        maxRadius = value.intValue();
     }
 }
 
