@@ -1,13 +1,14 @@
 // @name Cow Killer
 // @author 2006Scape
-// @version 1.1.8
+// @version 1.1.9
 // @minApi 1.0.0
 // @desc Attacks cows, picks up and buries bones for Prayer XP, and loots cowhides.
 // @type script
 // @command cow,cows,cowkiller
 // @config attackCows|Attack Cows|bool|true
 // @config attackCalves|Attack Calves|bool|true
-// @config buryBones|Bury Bones|bool|true
+// @config lootBones|Pickup Bones|bool|true
+// @config buryBones|Bury Bones|bool|true|when:lootBones
 // @config lootCowhides|Loot Cowhides|bool|true
 // @config lootRawBeef|Loot Raw Beef|bool|false
 // @config autoEatFood|Auto-Eat Food|bool|true
@@ -21,6 +22,7 @@
 
 boolean attackCows = true;
 boolean attackCalves = true;
+boolean lootBones = true;
 boolean buryBones = true;
 boolean lootCowhides = true;
 boolean lootRawBeef = false;
@@ -64,6 +66,8 @@ void onConfigChanged(key, value) {
         attackCows = value;
     } else if (key == "attackCalves") {
         attackCalves = value;
+    } else if (key == "lootBones") {
+        lootBones = value;
     } else if (key == "buryBones") {
         buryBones = value;
     } else if (key == "lootCowhides") {
@@ -615,7 +619,7 @@ int loop(ctx) {
         return ctx.randomDelay(1400, 1800);
     }
 
-    if (buryBones) {
+    if (lootBones && buryBones) {
         Object boneItem = ctx.inventory().id(ItemID.BONES).first();
         if (boneItem == null) {
             boneItem = ctx.inventory().named("Bones").first();
@@ -629,7 +633,7 @@ int loop(ctx) {
         }
     }
 
-    if (buryBones && !ctx.isInventoryFull()) {
+    if (lootBones && !ctx.isInventoryFull()) {
         Object bones = ctx.groundItems().within(maxRadius).id(ItemID.BONES).reachable().nearest();
         if (bones == null) {
             bones = ctx.groundItems().within(maxRadius).named("Bones").reachable().nearest();
@@ -692,7 +696,7 @@ void onRenderOverlay(ctx, g) {
     int y = 28;
     int w = 210;
     int h = 90;
-    if (buryBones) {
+    if (lootBones && buryBones) {
         h += 14;
     }
     if (lootCowhides) {
@@ -716,7 +720,7 @@ void onRenderOverlay(ctx, g) {
     long xpPerHour = Math.round((combatXpGained * 3600) / runSec);
     g.drawString("Combat XP: " + script.formatCompactNumber(combatXpGained) + " (" + script.formatCompactNumber(xpPerHour) + "/hr)", x + 8, lineY, RSColors.GOLD, true);
 
-    if (buryBones) {
+    if (lootBones && buryBones) {
         lineY += 14;
         long prayerXpPerHour = Math.round((prayerXpGained * 3600) / runSec);
         g.drawString("Bones: " + bonesBuried + " (" + script.formatCompactNumber(prayerXpGained) + " XP, " + script.formatCompactNumber(prayerXpPerHour) + "/hr)", x + 8, lineY, RSColors.CYAN, true);
@@ -781,7 +785,7 @@ void onGroundItemSpawned(ctx, item) {
     } else if (item.id == ItemID.RAW_BEEF) {
         beefValue = Math.max(beefValue, item.value);
     }
-    boolean wanted = (lootCowhides && item.id == ItemID.COWHIDE) || (buryBones && item.id == ItemID.BONES) || (lootRawBeef && item.id == ItemID.RAW_BEEF);
+    boolean wanted = (lootCowhides && item.id == ItemID.COWHIDE) || (lootBones && item.id == ItemID.BONES) || (lootRawBeef && item.id == ItemID.RAW_BEEF);
     if (wanted && item.getDistance() <= 1 && ctx.canReach(item)) {
         recentDrop = item;
         recentDropTime = System.currentTimeMillis();
