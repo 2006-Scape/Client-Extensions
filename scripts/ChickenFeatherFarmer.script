@@ -1,8 +1,8 @@
 // @name Chicken Feather Farmer
 // @author 2006Scape
-// @version 1.0.11
+// @version 1.0.12
 // @minApi 1.0.0
-// @desc Automatically loots feathers, attacks chickens, and buries bones in chicken coops.
+// @desc Automatically loots feathers, attacks chickens, and buries bones at the Lumbridge chicken coop.
 // @type script
 // @command feather,featherfarmer
 // @config lootFeathers|Loot Feathers|bool|true
@@ -11,7 +11,6 @@
 // @config lootRawChicken|Loot Raw Chicken|bool|false
 // @config autoOpenGates|Open Gates|bool|true
 // @config showDebugOverlay|Debug Path Overlay|bool|false
-// @config maxRadius|Max Radius|int|15|5|30
 
 boolean lootFeathers = true;
 boolean attackChickens = true;
@@ -19,10 +18,10 @@ boolean buryBones = true;
 boolean lootRawChicken = false;
 boolean autoOpenGates = true;
 boolean showDebugOverlay = false;
-int maxRadius = 15;
 
-int anchorX = -1;
-int anchorY = -1;
+int maxRadius = 15;
+int anchorX = 3231;
+int anchorY = 3295;
 int feathersLooted = 0;
 int bonesBuried = 0;
 int chickensAttacked = 0;
@@ -48,27 +47,10 @@ void onConfigChanged(key, value) {
         autoOpenGates = value;
     } else if (key == "showDebugOverlay") {
         showDebugOverlay = value;
-    } else if (key == "maxRadius") {
-        maxRadius = value.intValue();
-    }
-}
-
-void initAnchor(ctx) {
-    if (ctx != null && ctx.isLoggedIn()) {
-        if (ctx.npcs().named("Chicken").within(maxRadius).exists()) {
-            anchorX = ctx.getPlayerX();
-            anchorY = ctx.getPlayerY();
-        } else {
-            anchorX = 3231;
-            anchorY = 3295;
-        }
     }
 }
 
 void onStart(ctx) {
-    anchorX = -1;
-    anchorY = -1;
-    initAnchor(ctx);
     feathersLooted = 0;
     bonesBuried = 0;
     chickensAttacked = 0;
@@ -155,10 +137,6 @@ int loop(ctx) {
         script.clearWait();
         currentTargetNpcIndex = -1;
         script.resetWatchdog();
-    }
-
-    if (anchorX == -1 || anchorY == -1) {
-        initAnchor(ctx);
     }
 
     int currentFeathers = ctx.getInventoryItemCount(ItemID.FEATHER);

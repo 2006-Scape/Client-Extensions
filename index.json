@@ -15,11 +15,11 @@
     {
       "id": "chicken-feather-farmer",
       "name": "Chicken Feather Farmer",
-      "version": "1.0.11",
+      "version": "1.0.12",
       "minApi": "1.0.0",
       "type": "script",
       "author": "2006Scape",
-      "description": "Automatically loots feathers, attacks chickens, and buries bones in chicken coops.",
+      "description": "Automatically loots feathers, attacks chickens, and buries bones at the Lumbridge chicken coop.",
       "fileName": "ChickenFeatherFarmer.script",
       "downloadUrl": "https://raw.githubusercontent.com/Dark98/2006scape-plugins/main/scripts/ChickenFeatherFarmer.script"
     },
