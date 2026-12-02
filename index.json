@@ -59,7 +59,7 @@
     {
       "id": "ground-items",
       "name": "Ground Items",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",
@@ -70,7 +70,7 @@
     {
       "id": "menu-entry-swapper",
       "name": "Menu Entry Swapper",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",

@@ -1,7 +1,7 @@
 // @id ground-items
 // @name Ground Items
 // @type plugin
-// @version 1.0.5
+// @version 1.0.6
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style ground item labels, price tiers, lootbeams, and tile collapsing.
@@ -80,17 +80,11 @@ void refreshPatternCaches() {
 }
 
 boolean toBool(Object val) {
-    if (val == null) {
-        return false;
-    }
-    return "true".equalsIgnoreCase(val + "");
+    return val != null && "true".equalsIgnoreCase(val + "");
 }
 
 int toInt(Object val, int fallback) {
-    if (val == null) {
-        return fallback;
-    }
-    return val.intValue();
+    return val == null ? fallback : val.intValue();
 }
 
 void onStart(PluginContext c) {
@@ -103,18 +97,10 @@ void onConfigChanged(String key, Object value) {
     if ("showNames".equals(key)) {
         showNames = toBool(value);
     } else if ("highlightedItems".equals(key)) {
-        if (value == null) {
-            highlightedItems = "";
-        } else {
-            highlightedItems = value + "";
-        }
+        highlightedItems = value == null ? "" : value + "";
         parsedHighlighted = parsePatternList(highlightedItems);
     } else if ("hiddenItems".equals(key)) {
-        if (value == null) {
-            hiddenItems = "";
-        } else {
-            hiddenItems = value + "";
-        }
+        hiddenItems = value == null ? "" : value + "";
         parsedHidden = parsePatternList(hiddenItems);
     } else if ("collapseEntries".equals(key)) {
         collapseEntries = toBool(value);
@@ -213,21 +199,17 @@ int getItemColor(long totalValue, boolean isHighlighted) {
 
 String formatWithCommas(int amount) {
     String s = amount + "";
-    String out = "";
+    StringBuilder out = new StringBuilder();
     int len = s.length();
     int i = 0;
     while (i < len) {
-        if (i > 0) {
-            int rem = len - i;
-            int q = Math.floor(rem / 3).intValue();
-            if (q * 3 == rem) {
-                out = out + ",";
-            }
+        if (i > 0 && (len - i) % 3 == 0) {
+            out.append(",");
         }
-        out = out + s.substring(i, i + 1);
+        out.append(s[i]);
         i++;
     }
-    return out;
+    return out.toString();
 }
 
 String formatQuantity(int amount) {
@@ -250,7 +232,7 @@ String formatValue(long value) {
     if (value >= 1000000) {
         int tenths = Math.floor(value / 100000).intValue();
         int whole = Math.floor(tenths / 10).intValue();
-        int frac = tenths - (whole * 10);
+        int frac = tenths % 10;
         return whole + "." + frac + "M gp";
     }
     if (value >= 1000) {
@@ -260,16 +242,16 @@ String formatValue(long value) {
 }
 
 String buildItemLabel(Map item) {
-    String label = item.get("name") + "";
-    int amount = item.get("amount").intValue();
-    long totalValue = item.get("totalValue").longValue();
+    StringBuilder label = new StringBuilder(item["name"] + "");
+    int amount = item["amount"].intValue();
+    long totalValue = item["totalValue"].longValue();
     if (showQuantities && amount > 1) {
-        label = label + " (" + formatQuantity(amount) + ")";
+        label.append(" (").append(formatQuantity(amount)).append(")");
     }
     if (showValues && totalValue > 0) {
-        label = label + " [" + formatValue(totalValue) + "]";
+        label.append(" [").append(formatValue(totalValue)).append("]");
     }
-    return label;
+    return label.toString();
 }
 
 boolean shouldComeBefore(Map a, Map b) {
@@ -311,47 +293,47 @@ void rebuildGroundItemsCache(PluginContext c) {
 
     List rawItems = c.getGroundItems(20);
     if (rawItems == null || rawItems.isEmpty()) {
-        cachedTiles = c.createList();
+        cachedTiles = new ArrayList();
         lastGroundSig = c.getGroundItemsSignature(20);
         hasValidSig = true;
         lastCacheMs = System.currentTimeMillis();
         return;
     }
 
-    List tileKeys = c.createList();
-    Map tileItemsMap = c.createMap();
-    Map tileXMap = c.createMap();
-    Map tileYMap = c.createMap();
+    List tileKeys = new ArrayList();
+    Map tileItemsMap = new HashMap();
+    Map tileXMap = new HashMap();
+    Map tileYMap = new HashMap();
 
     int idx = 0;
     while (idx < rawItems.size()) {
-        PluginContext.GroundItemWrapper raw = rawItems.get(idx);
+        PluginContext.GroundItemWrapper raw = rawItems[idx];
         if (raw.getDistance() <= 20 && !isItemHidden(raw.name)) {
             boolean isHl = isItemHighlighted(raw.name);
             int color = getItemColor(raw.totalValue, isHl);
             String tileKey = raw.worldX + "," + raw.worldY;
 
-            List list = tileItemsMap.get(tileKey);
+            List list = tileItemsMap[tileKey];
             if (list == null) {
-                list = c.createList();
-                tileItemsMap.put(tileKey, list);
+                list = new ArrayList();
+                tileItemsMap[tileKey] = list;
                 tileKeys.add(tileKey);
-                tileXMap.put(tileKey, raw.worldX);
-                tileYMap.put(tileKey, raw.worldY);
+                tileXMap[tileKey] = raw.worldX;
+                tileYMap[tileKey] = raw.worldY;
             }
 
             boolean collapsed = false;
             if (collapseEntries) {
                 int j = 0;
                 while (j < list.size() && !collapsed) {
-                    Map existing = list.get(j);
-                    if (existing.get("id").intValue() == raw.id) {
-                        int newAmount = existing.get("amount").intValue() + raw.amount;
-                        long singleVal = existing.get("singleValue").longValue();
+                    Map existing = list[j];
+                    if (existing["id"].intValue() == raw.id) {
+                        int newAmount = existing["amount"].intValue() + raw.amount;
+                        long singleVal = existing["singleValue"].longValue();
                         long newTotal = singleVal * newAmount;
-                        existing.put("amount", newAmount);
-                        existing.put("totalValue", newTotal);
-                        existing.put("color", getItemColor(newTotal, toBool(existing.get("isHighlighted"))));
+                        existing["amount"] = newAmount;
+                        existing["totalValue"] = newTotal;
+                        existing["color"] = getItemColor(newTotal, toBool(existing["isHighlighted"]));
                         collapsed = true;
                     }
                     j++;
@@ -359,64 +341,60 @@ void rebuildGroundItemsCache(PluginContext c) {
             }
 
             if (!collapsed) {
-                Map entry = c.createMap();
-                entry.put("id", raw.id);
-                entry.put("name", raw.name);
-                entry.put("amount", raw.amount);
-                entry.put("singleValue", raw.value);
-                entry.put("totalValue", raw.totalValue);
-                entry.put("isHighlighted", isHl);
-                entry.put("color", color);
+                Map entry = new HashMap();
+                entry["id"] = raw.id;
+                entry["name"] = raw.name;
+                entry["amount"] = raw.amount;
+                entry["singleValue"] = raw.value;
+                entry["totalValue"] = raw.totalValue;
+                entry["isHighlighted"] = isHl;
+                entry["color"] = color;
                 list.add(entry);
             }
         }
         idx++;
     }
 
-    List builtTiles = c.createList();
+    List builtTiles = new ArrayList();
     int t = 0;
     while (t < tileKeys.size()) {
-        String tileKey = tileKeys.get(t) + "";
-        List itemsOnTile = tileItemsMap.get(tileKey);
+        String tileKey = tileKeys[t] + "";
+        List itemsOnTile = tileItemsMap[tileKey];
         if (itemsOnTile != null && !itemsOnTile.isEmpty()) {
             sortTileItems(itemsOnTile);
 
-            Map tileEntry = c.createMap();
-            tileEntry.put("x", tileXMap.get(tileKey).intValue());
-            tileEntry.put("y", tileYMap.get(tileKey).intValue());
+            Map tileEntry = new HashMap();
+            tileEntry["x"] = tileXMap[tileKey].intValue();
+            tileEntry["y"] = tileYMap[tileKey].intValue();
 
             boolean hasBeam = false;
             int beamColor = 0;
             if (showLootbeam) {
-                Map bestItem = itemsOnTile.get(itemsOnTile.size() - 1);
-                if (toBool(bestItem.get("isHighlighted")) || bestItem.get("totalValue").longValue() >= highValueThreshold) {
+                Map bestItem = itemsOnTile[itemsOnTile.size() - 1];
+                if (toBool(bestItem["isHighlighted"]) || bestItem["totalValue"].longValue() >= highValueThreshold) {
                     hasBeam = true;
-                    beamColor = bestItem.get("color").intValue();
+                    beamColor = bestItem["color"].intValue();
                 }
             }
-            tileEntry.put("hasBeam", hasBeam);
-            tileEntry.put("beamColor", beamColor);
+            tileEntry["hasBeam"] = hasBeam;
+            tileEntry["beamColor"] = beamColor;
 
             int rowIdx = 0;
             while (rowIdx < itemsOnTile.size()) {
-                Map item = itemsOnTile.get(rowIdx);
-                int color = item.get("color").intValue();
-                long totalValue = item.get("totalValue").longValue();
-                boolean isHl = toBool(item.get("isHighlighted"));
+                Map item = itemsOnTile[rowIdx];
+                int color = item["color"].intValue();
+                long totalValue = item["totalValue"].longValue();
+                boolean isHl = toBool(item["isHighlighted"]);
 
-                item.put("label", buildItemLabel(item));
-                item.put("textW", -1);
-                if (isHl || totalValue >= insaneValueThreshold) {
-                    item.put("borderColor", color);
-                } else if (totalValue >= highValueThreshold) {
-                    item.put("borderColor", 0x4a4338);
-                } else {
-                    item.put("borderColor", -1);
-                }
+                item["label"] = buildItemLabel(item);
+                item["textW"] = -1;
+                item["borderColor"] = (isHl || totalValue >= insaneValueThreshold)
+                        ? color
+                        : (totalValue >= highValueThreshold ? 0x4a4338 : -1);
                 rowIdx++;
             }
 
-            tileEntry.put("items", itemsOnTile);
+            tileEntry["items"] = itemsOnTile;
             builtTiles.add(tileEntry);
         }
         t++;
