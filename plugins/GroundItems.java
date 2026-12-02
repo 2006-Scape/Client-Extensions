@@ -1,7 +1,7 @@
 // @id ground-items
 // @name Ground Items
 // @type plugin
-// @version 1.0.2
+// @version 1.0.3
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style ground item labels, price tiers, lootbeams, and tile collapsing.
@@ -50,9 +50,11 @@ int COLOR_COMMON    = 0xffffff;
 List parsedHighlighted = null;
 List parsedHidden = null;
 List cachedTiles = null;
+long lastCacheMs = 0L;
 
 void invalidateCache() {
     cachedTiles = null;
+    lastCacheMs = 0L;
 }
 
 List parsePatternList(String csv) {
@@ -413,9 +415,18 @@ void rebuildGroundItemsCache(PluginContext c) {
         t++;
     }
     cachedTiles = builtTiles;
+    lastCacheMs = System.currentTimeMillis();
 }
 
 void onGameTick(PluginContext c) {
+    if (!showNames || c == null || !c.isLoggedIn()) {
+        cachedTiles = null;
+        return;
+    }
+    long now = System.currentTimeMillis();
+    if (cachedTiles != null && (now - lastCacheMs) < 500) {
+        return;
+    }
     rebuildGroundItemsCache(c);
 }
 
