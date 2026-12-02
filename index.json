@@ -10,7 +10,7 @@
       "author": "2006Scape",
       "description": "Automatically walks/runs to a selected destination using smart pathing and the F2P road network.",
       "fileName": "AutoWalker.script",
-      "downloadUrl": "https://raw.githubusercontent.com/dark98/2006scape-plugins/main/scripts/AutoWalker.script"
+      "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/main/scripts/AutoWalker.script"
     },
     {
       "id": "chicken-feather-farmer",
@@ -21,7 +21,7 @@
       "author": "2006Scape",
       "description": "Automatically loots feathers, attacks chickens, and buries bones at the Lumbridge chicken coop.",
       "fileName": "ChickenFeatherFarmer.script",
-      "downloadUrl": "https://raw.githubusercontent.com/dark98/2006scape-plugins/main/scripts/ChickenFeatherFarmer.script"
+      "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/main/scripts/ChickenFeatherFarmer.script"
     },
     {
       "id": "cow-killer",
@@ -32,7 +32,7 @@
       "author": "2006Scape",
       "description": "Attacks cows, picks up and buries bones for Prayer XP, and loots cowhides.",
       "fileName": "CowKiller.script",
-      "downloadUrl": "https://raw.githubusercontent.com/dark98/2006scape-plugins/main/scripts/CowKiller.script"
+      "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/main/scripts/CowKiller.script"
     },
     {
       "id": "woodcutter",
@@ -43,7 +43,7 @@
       "author": "2006Scape",
       "description": "Chops selected tree types and optionally burns or drops logs",
       "fileName": "Woodcutter.script",
-      "downloadUrl": "https://raw.githubusercontent.com/dark98/2006scape-plugins/main/scripts/Woodcutter.script"
+      "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/main/scripts/Woodcutter.script"
     },
     {
       "id": "barrows-helper",
@@ -54,7 +54,7 @@
       "author": "2006Scape",
       "description": "RuneLite-style Barrows Helper with brother kill checklist, dig mound highlights, crypt navigation, prayer hints, and chest tracking.",
       "fileName": "BarrowsHelper.java",
-      "downloadUrl": "https://raw.githubusercontent.com/dark98/2006scape-plugins/main/plugins/BarrowsHelper.java"
+      "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/main/plugins/BarrowsHelper.java"
     },
     {
       "id": "ground-items",
@@ -65,7 +65,7 @@
       "author": "2006Scape",
       "description": "RuneLite-style ground item labels, price tiers, lootbeams, and tile collapsing.",
       "fileName": "GroundItems.java",
-      "downloadUrl": "https://raw.githubusercontent.com/dark98/2006scape-plugins/main/plugins/GroundItems.java"
+      "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/main/plugins/GroundItems.java"
     },
     {
       "id": "menu-entry-swapper",
@@ -76,7 +76,7 @@
       "author": "2006Scape",
       "description": "Swaps default left-click actions for Bank, Pickpocket, Trade, and custom rules.",
       "fileName": "MenuEntrySwapper.java",
-      "downloadUrl": "https://raw.githubusercontent.com/dark98/2006scape-plugins/main/plugins/MenuEntrySwapper.java"
+      "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/main/plugins/MenuEntrySwapper.java"
     },
     {
       "id": "quest-helper",
@@ -87,7 +87,7 @@
       "author": "2006Scape",
       "description": "RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.",
       "fileName": "QuestHelper.java",
-      "downloadUrl": "https://raw.githubusercontent.com/dark98/2006scape-plugins/main/plugins/QuestHelper.java"
+      "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/main/plugins/QuestHelper.java"
     }
   ]
 }
