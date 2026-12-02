@@ -1,7 +1,7 @@
 // @id ground-items
 // @name Ground Items
 // @type plugin
-// @version 1.0.7
+// @version 1.0.8
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style ground item labels, price tiers, lootbeams, and tile collapsing.
@@ -61,15 +61,10 @@ void invalidateCache() {
 }
 
 List parsePatternList(String csv) {
-    if (csv == null || csv.trim().isEmpty()) {
-        return null;
-    }
+    if (csv == null || csv.trim().isEmpty()) return null;
     List patterns = csv.split(",");
-    int i = 0;
-    while (i < patterns.size()) {
-        String pat = (patterns.get(i) + "").trim().toLowerCase();
-        patterns.set(i, pat);
-        i++;
+    for (int i = 0; i < patterns.size(); i++) {
+        patterns[i] = (patterns[i] + "").trim().toLowerCase();
     }
     return patterns;
 }
@@ -149,17 +144,11 @@ boolean matchesWildcard(String text, String pattern) {
 }
 
 boolean matchesAnyPatternList(String text, List patterns) {
-    if (text == null || patterns == null || patterns.isEmpty()) {
-        return false;
-    }
+    if (text == null || patterns == null || patterns.isEmpty()) return false;
     String cleanText = text.trim().toLowerCase();
-    int i = 0;
-    while (i < patterns.size()) {
-        String pat = patterns.get(i) + "";
-        if (!pat.isEmpty() && matchesWildcard(cleanText, pat)) {
-            return true;
-        }
-        i++;
+    for (Object p : patterns) {
+        String pat = p + "";
+        if (!pat.isEmpty() && matchesWildcard(cleanText, pat)) return true;
     }
     return false;
 }
@@ -201,13 +190,9 @@ String formatWithCommas(int amount) {
     String s = amount + "";
     StringBuilder out = new StringBuilder();
     int len = s.length();
-    int i = 0;
-    while (i < len) {
-        if (i > 0 && (len - i) % 3 == 0) {
-            out.append(",");
-        }
+    for (int i = 0; i < len; i++) {
+        if (i > 0 && (len - i) % 3 == 0) out.append(",");
         out.append(s[i]);
-        i++;
     }
     return out.toString();
 }
@@ -265,22 +250,16 @@ boolean shouldComeBefore(Map a, Map b) {
 
 void sortTileItems(List items) {
     int n = items.size();
-    int i = 1;
-    while (i < n) {
-        Map key = items.get(i);
+    for (int i = 1; i < n; i++) {
+        Map key = items[i];
         int j = i - 1;
-        boolean moving = true;
-        while (j >= 0 && moving) {
-            Map cur = items.get(j);
-            if (!shouldComeBefore(cur, key)) {
-                items.set(j + 1, cur);
-                j--;
-            } else {
-                moving = false;
-            }
+        while (j >= 0) {
+            Map cur = items[j];
+            if (shouldComeBefore(cur, key)) break;
+            items[j + 1] = cur;
+            j--;
         }
-        items.set(j + 1, key);
-        i++;
+        items[j + 1] = key;
     }
 }
 
@@ -305,99 +284,92 @@ void rebuildGroundItemsCache(PluginContext c) {
     Map tileXMap = new HashMap();
     Map tileYMap = new HashMap();
 
-    int idx = 0;
-    while (idx < rawItems.size()) {
-        PluginContext.GroundItemWrapper raw = rawItems[idx];
-        if (raw.getDistance() <= 20 && !isItemHidden(raw.name)) {
-            boolean isHl = isItemHighlighted(raw.name);
-            int color = getItemColor(raw.totalValue, isHl);
-            String tileKey = raw.worldX + "," + raw.worldY;
+    for (Object rawObj : rawItems) {
+        PluginContext.GroundItemWrapper raw = rawObj;
+        if (raw.getDistance() > 20 || isItemHidden(raw.name)) continue;
 
-            List list = tileItemsMap[tileKey];
-            if (list == null) {
-                list = new ArrayList();
-                tileItemsMap[tileKey] = list;
-                tileKeys.add(tileKey);
-                tileXMap[tileKey] = raw.worldX;
-                tileYMap[tileKey] = raw.worldY;
-            }
+        boolean isHl = isItemHighlighted(raw.name);
+        int color = getItemColor(raw.totalValue, isHl);
+        String tileKey = raw.worldX + "," + raw.worldY;
 
-            boolean collapsed = false;
-            if (collapseEntries) {
-                int j = 0;
-                while (j < list.size() && !collapsed) {
-                    Map existing = list[j];
-                    if (existing["id"].intValue() == raw.id) {
-                        int newAmount = existing["amount"].intValue() + raw.amount;
-                        long singleVal = existing["singleValue"].longValue();
-                        long newTotal = singleVal * newAmount;
-                        existing["amount"] = newAmount;
-                        existing["totalValue"] = newTotal;
-                        existing["color"] = getItemColor(newTotal, toBool(existing["isHighlighted"]));
-                        collapsed = true;
-                    }
-                    j++;
+        List list = tileItemsMap[tileKey];
+        if (list == null) {
+            list = new ArrayList();
+            tileItemsMap[tileKey] = list;
+            tileKeys.add(tileKey);
+            tileXMap[tileKey] = raw.worldX;
+            tileYMap[tileKey] = raw.worldY;
+        }
+
+        boolean collapsed = false;
+        if (collapseEntries) {
+            for (Object exObj : list) {
+                Map existing = exObj;
+                if (existing["id"].intValue() == raw.id) {
+                    int newAmount = existing["amount"].intValue() + raw.amount;
+                    long singleVal = existing["singleValue"].longValue();
+                    long newTotal = singleVal * newAmount;
+                    existing["amount"] = newAmount;
+                    existing["totalValue"] = newTotal;
+                    existing["color"] = getItemColor(newTotal, toBool(existing["isHighlighted"]));
+                    collapsed = true;
+                    break;
                 }
             }
-
-            if (!collapsed) {
-                Map entry = new HashMap();
-                entry["id"] = raw.id;
-                entry["name"] = raw.name;
-                entry["amount"] = raw.amount;
-                entry["singleValue"] = raw.value;
-                entry["totalValue"] = raw.totalValue;
-                entry["isHighlighted"] = isHl;
-                entry["color"] = color;
-                list.add(entry);
-            }
         }
-        idx++;
+
+        if (!collapsed) {
+            Map entry = new HashMap();
+            entry["id"] = raw.id;
+            entry["name"] = raw.name;
+            entry["amount"] = raw.amount;
+            entry["singleValue"] = raw.value;
+            entry["totalValue"] = raw.totalValue;
+            entry["isHighlighted"] = isHl;
+            entry["color"] = color;
+            list.add(entry);
+        }
     }
 
     List builtTiles = new ArrayList();
-    int t = 0;
-    while (t < tileKeys.size()) {
-        String tileKey = tileKeys[t] + "";
+    for (Object tkObj : tileKeys) {
+        String tileKey = tkObj + "";
         List itemsOnTile = tileItemsMap[tileKey];
-        if (itemsOnTile != null && !itemsOnTile.isEmpty()) {
-            sortTileItems(itemsOnTile);
+        if (itemsOnTile == null || itemsOnTile.isEmpty()) continue;
 
-            Map tileEntry = new HashMap();
-            tileEntry["x"] = tileXMap[tileKey].intValue();
-            tileEntry["y"] = tileYMap[tileKey].intValue();
+        sortTileItems(itemsOnTile);
 
-            boolean hasBeam = false;
-            int beamColor = 0;
-            if (showLootbeam) {
-                Map bestItem = itemsOnTile[itemsOnTile.size() - 1];
-                if (toBool(bestItem["isHighlighted"]) || bestItem["totalValue"].longValue() >= highValueThreshold) {
-                    hasBeam = true;
-                    beamColor = bestItem["color"].intValue();
-                }
+        Map tileEntry = new HashMap();
+        tileEntry["x"] = tileXMap[tileKey].intValue();
+        tileEntry["y"] = tileYMap[tileKey].intValue();
+
+        boolean hasBeam = false;
+        int beamColor = 0;
+        if (showLootbeam) {
+            Map bestItem = itemsOnTile[itemsOnTile.size() - 1];
+            if (toBool(bestItem["isHighlighted"]) || bestItem["totalValue"].longValue() >= highValueThreshold) {
+                hasBeam = true;
+                beamColor = bestItem["color"].intValue();
             }
-            tileEntry["hasBeam"] = hasBeam;
-            tileEntry["beamColor"] = beamColor;
-
-            int rowIdx = 0;
-            while (rowIdx < itemsOnTile.size()) {
-                Map item = itemsOnTile[rowIdx];
-                int color = item["color"].intValue();
-                long totalValue = item["totalValue"].longValue();
-                boolean isHl = toBool(item["isHighlighted"]);
-
-                item["label"] = buildItemLabel(item);
-                item["textW"] = -1;
-                item["borderColor"] = (isHl || totalValue >= insaneValueThreshold)
-                        ? color
-                        : (totalValue >= highValueThreshold ? 0x4a4338 : -1);
-                rowIdx++;
-            }
-
-            tileEntry["items"] = itemsOnTile;
-            builtTiles.add(tileEntry);
         }
-        t++;
+        tileEntry["hasBeam"] = hasBeam;
+        tileEntry["beamColor"] = beamColor;
+
+        for (Object itemObj : itemsOnTile) {
+            Map item = itemObj;
+            int color = item["color"].intValue();
+            long totalValue = item["totalValue"].longValue();
+            boolean isHl = toBool(item["isHighlighted"]);
+
+            item["label"] = buildItemLabel(item);
+            item["textW"] = -1;
+            item["borderColor"] = (isHl || totalValue >= insaneValueThreshold)
+                    ? color
+                    : (totalValue >= highValueThreshold ? 0x4a4338 : -1);
+        }
+
+        tileEntry["items"] = itemsOnTile;
+        builtTiles.add(tileEntry);
     }
     cachedTiles = builtTiles;
     lastGroundSig = c.getGroundItemsSignature(20);
@@ -450,13 +422,12 @@ void onPreMenuRender(PluginContext c, List entries) {
         String targetName = MenuEntry.stripColorTags(top.getTarget());
         if (isItemHidden(targetName)) {
             int walkIdx = -1;
-            int i = 0;
-            while (i < entries.size() && walkIdx == -1) {
-                String clean = MenuEntry.stripColorTags(entries.get(i).getRawText()).toLowerCase();
+            for (int i = 0; i < entries.size(); i++) {
+                String clean = MenuEntry.stripColorTags(entries[i].getRawText()).toLowerCase();
                 if (clean.startsWith("walk here") || clean.startsWith("walk")) {
                     walkIdx = i;
+                    break;
                 }
-                i++;
             }
             if (walkIdx != -1 && walkIdx != topIdx) {
                 MenuEntry walk = entries.remove(walkIdx);
@@ -467,32 +438,23 @@ void onPreMenuRender(PluginContext c, List entries) {
 }
 
 String removePattern(String csv, String target) {
-    if (csv == null || target == null) {
-        return csv;
-    }
+    if (csv == null || target == null) return csv;
     List parts = csv.split(",");
-    String out = "";
+    StringBuilder out = new StringBuilder();
     String cleanTarget = target.trim();
-    int i = 0;
-    while (i < parts.size()) {
-        String trimmed = (parts.get(i) + "").trim();
+    for (Object part : parts) {
+        String trimmed = (part + "").trim();
         if (!trimmed.equalsIgnoreCase(cleanTarget) && !trimmed.isEmpty()) {
-            if (!out.isEmpty()) {
-                out = out + ", ";
-            }
-            out = out + trimmed;
+            if (out.length() > 0) out.append(", ");
+            out.append(trimmed);
         }
-        i++;
     }
-    return out;
+    return out.toString();
 }
 
 boolean onCommand(String command, String args) {
     String cmd = command.toLowerCase();
-    String item = "";
-    if (args != null) {
-        item = args.trim();
-    }
+    String item = args == null ? "" : args.trim();
 
     if ("highlight".equals(cmd) || "hl".equals(cmd)) {
         if (!item.isEmpty()) {

@@ -1,6 +1,6 @@
 // @name Woodcutter
 // @author 2006Scape
-// @version 1.2.13
+// @version 1.2.14
 // @minApi 1.0.0
 // @desc Chops selected tree types and optionally burns or drops logs
 // @type script
@@ -63,17 +63,9 @@ void onConfigChanged(key, value) {
 
 boolean hasFireAt(ctx, wx, wy) {
     List fires = ctx.objects(3).named("Fire").all();
-    if (fires == null) {
-        return false;
-    }
-    int i = 0;
-    int sz = fires.size();
-    while (i < sz) {
-        Object f = fires.get(i);
-        if (f != null && f.worldX == wx && f.worldY == wy) {
-            return true;
-        }
-        i = i + 1;
+    if (fires == null) return false;
+    for (Object f : fires) {
+        if (f != null && f.worldX == wx && f.worldY == wy) return true;
     }
     return false;
 }

@@ -1,7 +1,7 @@
 // @id menu-entry-swapper
 // @name Menu Entry Swapper
 // @type plugin
-// @version 1.0.1
+// @version 1.0.2
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc Swaps default left-click actions for Bank, Pickpocket, Trade, and custom rules.
@@ -43,14 +43,13 @@ void onConfigChanged(String key, Object value) {
 
 boolean promoteEntry(List entries, String action, String target) {
     int foundIdx = -1;
-    int i = 0;
     int size = entries.size();
-    while (i < size && foundIdx == -1) {
+    for (int i = 0; i < size; i++) {
         MenuEntry e = entries[i];
         if (e.matches(action, target)) {
             foundIdx = i;
+            break;
         }
-        i++;
     }
     if (foundIdx != -1 && foundIdx != size - 1) {
         MenuEntry targetEntry = entries.remove(foundIdx);
@@ -61,24 +60,17 @@ boolean promoteEntry(List entries, String action, String target) {
 }
 
 void onPreMenuRender(PluginContext c, List entries) {
-    if (entries == null || entries.size() <= 1) {
-        return;
-    }
+    if (entries == null || entries.size() <= 1) return;
 
     if (customRules != null && !customRules.trim().isEmpty()) {
-        List rules = customRules.split(",");
-        int i = 0;
-        while (i < rules.size()) {
-            String rule = (rules[i] + "").trim();
+        for (Object ruleObj : customRules.split(",")) {
+            String rule = (ruleObj + "").trim();
             List parts = rule.split(":");
             if (parts.size() >= 2) {
                 String action = (parts[0] + "").trim();
                 String target = (parts[1] + "").trim();
-                if (promoteEntry(entries, action, target)) {
-                    return;
-                }
+                if (promoteEntry(entries, action, target)) return;
             }
-            i++;
         }
     }
 

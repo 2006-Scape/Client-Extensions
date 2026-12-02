@@ -1,6 +1,6 @@
 // @name Cow Killer
 // @author 2006Scape
-// @version 1.1.11
+// @version 1.1.12
 // @minApi 1.0.0
 // @desc Attacks cows, picks up and buries bones for Prayer XP, and loots cowhides.
 // @type script
@@ -206,28 +206,17 @@ Object findTargetCow(ctx) {
     Object candidates = ctx.npcs().attackable().within(maxRadius).hasAction("Attack").reachable().hasLineOfSight().all();
     Object best = null;
     int bestDist = 999999;
-    int i = 0;
-    int count = candidates.size();
-    while (i < count) {
-        Object npc = candidates.get(i);
-        i++;
-        if (npc != null && script.hasElapsed("unreach_" + npc.index, 8000)) {
-            String lower = npc.name.toLowerCase();
-            if (!lower.contains("dairy cow")) {
-                boolean matches = false;
-                if (attackCalves && lower.contains("calf")) {
-                    matches = true;
-                }
-                if (attackCows && (lower == "cow" || lower.startsWith("cow "))) {
-                    matches = true;
-                }
-                if (matches) {
-                    int dist = npc.getDistance();
-                    if (dist < bestDist) {
-                        bestDist = dist;
-                        best = npc;
-                    }
-                }
+    for (Object npc : candidates) {
+        if (npc == null || !script.hasElapsed("unreach_" + npc.index, 8000)) continue;
+        String lower = npc.name.toLowerCase();
+        if (lower.contains("dairy cow")) continue;
+        boolean matches = (attackCalves && lower.contains("calf"))
+                || (attackCows && (lower == "cow" || lower.startsWith("cow ")));
+        if (matches) {
+            int dist = npc.getDistance();
+            if (dist < bestDist) {
+                bestDist = dist;
+                best = npc;
             }
         }
     }
@@ -236,34 +225,16 @@ Object findTargetCow(ctx) {
 
 Object findBorderGuard(ctx, onWestSide) {
     Object guards = ctx.npcs().named("Border Guard").hasAction("Talk-to").within(8).reachable().all();
-    int i = 0;
-    int count = guards.size();
-    while (i < count) {
-        Object g = guards.get(i);
-        i++;
-        if (g != null) {
-            if (onWestSide && g.worldX <= 3267) {
-                return g;
-            }
-            if (!onWestSide && g.worldX >= 3268) {
-                return g;
-            }
-        }
+    for (Object g : guards) {
+        if (g == null) continue;
+        if (onWestSide && g.worldX <= 3267) return g;
+        if (!onWestSide && g.worldX >= 3268) return g;
     }
     Object allGuards = ctx.npcs().named("Border Guard").hasAction("Talk-to").within(8).all();
-    i = 0;
-    count = allGuards.size();
-    while (i < count) {
-        Object g = allGuards.get(i);
-        i++;
-        if (g != null) {
-            if (onWestSide && g.worldX <= 3267) {
-                return g;
-            }
-            if (!onWestSide && g.worldX >= 3268) {
-                return g;
-            }
-        }
+    for (Object g : allGuards) {
+        if (g == null) continue;
+        if (onWestSide && g.worldX <= 3267) return g;
+        if (!onWestSide && g.worldX >= 3268) return g;
     }
     return null;
 }
@@ -301,11 +272,7 @@ int handlePastureGateIfClosed(ctx) {
         Object gates = ctx.objects(15).named("Gate").hasAction("Open").all();
         Object bestGate = null;
         int bestDist = 999999;
-        int gi = 0;
-        int gCount = gates.size();
-        while (gi < gCount) {
-            Object g = gates.get(gi);
-            gi++;
+        for (Object g : gates) {
             if (g != null && !PluginContext.isOpenGateOrDoor(g)) {
                 boolean gateReachable = g.getDistance() <= 1
                         || ctx.canReach(g.worldX, g.worldY, 16, false)

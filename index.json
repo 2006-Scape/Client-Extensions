@@ -15,7 +15,7 @@
     {
       "id": "chicken-feather-farmer",
       "name": "Chicken Feather Farmer",
-      "version": "1.0.12",
+      "version": "1.0.13",
       "minApi": "1.0.0",
       "type": "script",
       "author": "2006Scape",
@@ -26,7 +26,7 @@
     {
       "id": "cow-killer",
       "name": "Cow Killer",
-      "version": "1.1.11",
+      "version": "1.1.12",
       "minApi": "1.0.0",
       "type": "script",
       "author": "2006Scape",
@@ -37,7 +37,7 @@
     {
       "id": "woodcutter",
       "name": "Woodcutter",
-      "version": "1.2.13",
+      "version": "1.2.14",
       "minApi": "1.0.0",
       "type": "script",
       "author": "2006Scape",
@@ -59,7 +59,7 @@
     {
       "id": "ground-items",
       "name": "Ground Items",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",
@@ -70,7 +70,7 @@
     {
       "id": "menu-entry-swapper",
       "name": "Menu Entry Swapper",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",

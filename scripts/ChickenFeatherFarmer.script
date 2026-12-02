@@ -1,6 +1,6 @@
 // @name Chicken Feather Farmer
 // @author 2006Scape
-// @version 1.0.12
+// @version 1.0.13
 // @minApi 1.0.0
 // @desc Automatically loots feathers, attacks chickens, and buries bones at the Lumbridge chicken coop.
 // @type script
@@ -194,19 +194,14 @@ int loop(ctx) {
                 Object gates = ctx.objects(15).named("Gate").hasAction("Open").all();
                 Object bestGate = null;
                 int bestAnchorDist = 999999;
-                int gi = 0;
-                int gCount = gates.size();
-                while (gi < gCount) {
-                    Object g = gates.get(gi);
-                    gi++;
-                    if (g != null && !PluginContext.isOpenGateOrDoor(g)) {
-                        int adx = Math.abs(g.worldX - anchorX);
-                        int ady = Math.abs(g.worldY - anchorY);
-                        int anchorDist = Math.max(adx, ady);
-                        if (anchorDist <= 8 && anchorDist < bestAnchorDist) {
-                            bestAnchorDist = anchorDist;
-                            bestGate = g;
-                        }
+                for (Object g : gates) {
+                    if (g == null || PluginContext.isOpenGateOrDoor(g)) continue;
+                    int adx = Math.abs(g.worldX - anchorX);
+                    int ady = Math.abs(g.worldY - anchorY);
+                    int anchorDist = Math.max(adx, ady);
+                    if (anchorDist <= 8 && anchorDist < bestAnchorDist) {
+                        bestAnchorDist = anchorDist;
+                        bestGate = g;
                     }
                 }
                 if (bestGate != null) {
