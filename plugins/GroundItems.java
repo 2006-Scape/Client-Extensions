@@ -1,7 +1,7 @@
 // @id ground-items
 // @name Ground Items
 // @type plugin
-// @version 1.0.1
+// @version 1.0.2
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style ground item labels, price tiers, lootbeams, and tile collapsing.
@@ -431,56 +431,7 @@ void onRenderOverlay(PluginContext c, PluginGraphics g) {
         return;
     }
 
-    int t = 0;
-    while (t < cachedTiles.size()) {
-        Map tile = cachedTiles.get(t);
-        int tileX = tile.get("x").intValue();
-        int tileY = tile.get("y").intValue();
-
-        if (toBool(tile.get("hasBeam"))) {
-            g.drawLootbeam(tileX, tileY, tile.get("beamColor").intValue());
-        }
-
-        List screen = g.worldToScreenList(tileX, tileY, 20);
-        if (screen != null) {
-            int baseX = screen.get(0).intValue();
-            int baseY = screen.get(1).intValue();
-            List itemsOnTile = tile.get("items");
-
-            int rowIdx = 0;
-            while (rowIdx < itemsOnTile.size()) {
-                Map item = itemsOnTile.get(rowIdx);
-                int rowY = baseY - (rowIdx * 14);
-                int color = item.get("color").intValue();
-                int borderColor = item.get("borderColor").intValue();
-                String label = item.get("label") + "";
-
-                int textW = item.get("textW").intValue();
-                if (textW < 0) {
-                    textW = g.getTextWidth(label);
-                    item.put("textW", textW);
-                }
-
-                int halfW = Math.floor(textW / 2).intValue();
-                int boxX = baseX - halfW - 3;
-                int boxY = rowY - 11;
-                int boxW = textW + 6;
-                int boxH = 13;
-
-                if (boxOpacity > 0) {
-                    g.fillRect(boxX, boxY, boxW, boxH, 0x000000, boxOpacity);
-                }
-
-                if (borderColor != -1) {
-                    g.drawRect(boxX, boxY, boxW, boxH, borderColor);
-                }
-
-                g.drawCenteredString(label, baseX, rowY - 1, color, textOpacity);
-                rowIdx++;
-            }
-        }
-        t++;
-    }
+    g.drawTileLabelBatches(cachedTiles, boxOpacity, textOpacity);
 }
 
 void onPreMenuRender(PluginContext c, List entries) {
