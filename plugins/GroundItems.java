@@ -1,7 +1,7 @@
 // @id ground-items
 // @name Ground Items
 // @type plugin
-// @version 1.0.0
+// @version 1.0.1
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style ground item labels, price tiers, lootbeams, and tile collapsing.
@@ -47,6 +47,33 @@ int COLOR_MEDIUM    = 0x00ffff;
 int COLOR_LOW       = 0x66ff66;
 int COLOR_COMMON    = 0xffffff;
 
+List parsedHighlighted = null;
+List parsedHidden = null;
+List cachedTiles = null;
+
+void invalidateCache() {
+    cachedTiles = null;
+}
+
+List parsePatternList(String csv) {
+    if (csv == null || csv.trim().isEmpty()) {
+        return null;
+    }
+    List patterns = csv.split(",");
+    int i = 0;
+    while (i < patterns.size()) {
+        String pat = (patterns.get(i) + "").trim().toLowerCase();
+        patterns.set(i, pat);
+        i++;
+    }
+    return patterns;
+}
+
+void refreshPatternCaches() {
+    parsedHighlighted = parsePatternList(highlightedItems);
+    parsedHidden = parsePatternList(hiddenItems);
+}
+
 boolean toBool(Object val) {
     if (val == null) {
         return false;
@@ -63,6 +90,8 @@ int toInt(Object val, int fallback) {
 
 void onStart(PluginContext c) {
     ctx = c;
+    refreshPatternCaches();
+    invalidateCache();
 }
 
 void onConfigChanged(String key, Object value) {
@@ -74,12 +103,14 @@ void onConfigChanged(String key, Object value) {
         } else {
             highlightedItems = value + "";
         }
+        parsedHighlighted = parsePatternList(highlightedItems);
     } else if ("hiddenItems".equals(key)) {
         if (value == null) {
             hiddenItems = "";
         } else {
             hiddenItems = value + "";
         }
+        parsedHidden = parsePatternList(hiddenItems);
     } else if ("collapseEntries".equals(key)) {
         collapseEntries = toBool(value);
     } else if ("showQuantities".equals(key)) {
@@ -103,6 +134,7 @@ void onConfigChanged(String key, Object value) {
     } else if ("textOpacity".equals(key)) {
         textOpacity = Math.max(50, Math.min(255, toInt(value, 200)));
     }
+    invalidateCache();
 }
 
 boolean matchesWildcard(String text, String pattern) {
@@ -125,15 +157,14 @@ boolean matchesWildcard(String text, String pattern) {
     return text.equals(pattern);
 }
 
-boolean matchesAnyPattern(String text, String csv) {
-    if (text == null || csv == null || csv.trim().isEmpty()) {
+boolean matchesAnyPatternList(String text, List patterns) {
+    if (text == null || patterns == null || patterns.isEmpty()) {
         return false;
     }
     String cleanText = text.trim().toLowerCase();
-    List patterns = csv.split(",");
     int i = 0;
     while (i < patterns.size()) {
-        String pat = (patterns.get(i) + "").trim().toLowerCase();
+        String pat = patterns.get(i) + "";
         if (!pat.isEmpty() && matchesWildcard(cleanText, pat)) {
             return true;
         }
@@ -143,11 +174,17 @@ boolean matchesAnyPattern(String text, String csv) {
 }
 
 boolean isItemHighlighted(String name) {
-    return matchesAnyPattern(name, highlightedItems);
+    if (parsedHighlighted == null && highlightedItems != null && !highlightedItems.trim().isEmpty()) {
+        parsedHighlighted = parsePatternList(highlightedItems);
+    }
+    return matchesAnyPatternList(name, parsedHighlighted);
 }
 
 boolean isItemHidden(String name) {
-    return matchesAnyPattern(name, hiddenItems);
+    if (parsedHidden == null && hiddenItems != null && !hiddenItems.trim().isEmpty()) {
+        parsedHidden = parsePatternList(hiddenItems);
+    }
+    return matchesAnyPatternList(name, parsedHidden);
 }
 
 int getItemColor(long totalValue, boolean isHighlighted) {
@@ -260,13 +297,15 @@ void sortTileItems(List items) {
     }
 }
 
-void onRenderOverlay(PluginContext c, PluginGraphics g) {
+void rebuildGroundItemsCache(PluginContext c) {
     if (!showNames || c == null || !c.isLoggedIn()) {
+        cachedTiles = null;
         return;
     }
 
-    List rawItems = c.getGroundItems();
+    List rawItems = c.getGroundItems(20);
     if (rawItems == null || rawItems.isEmpty()) {
+        cachedTiles = c.createList();
         return;
     }
 
@@ -325,57 +364,119 @@ void onRenderOverlay(PluginContext c, PluginGraphics g) {
         idx++;
     }
 
+    List builtTiles = c.createList();
     int t = 0;
     while (t < tileKeys.size()) {
         String tileKey = tileKeys.get(t) + "";
         List itemsOnTile = tileItemsMap.get(tileKey);
         if (itemsOnTile != null && !itemsOnTile.isEmpty()) {
-            int tileX = tileXMap.get(tileKey).intValue();
-            int tileY = tileYMap.get(tileKey).intValue();
-
             sortTileItems(itemsOnTile);
 
+            Map tileEntry = c.createMap();
+            tileEntry.put("x", tileXMap.get(tileKey).intValue());
+            tileEntry.put("y", tileYMap.get(tileKey).intValue());
+
+            boolean hasBeam = false;
+            int beamColor = 0;
             if (showLootbeam) {
                 Map bestItem = itemsOnTile.get(itemsOnTile.size() - 1);
                 if (toBool(bestItem.get("isHighlighted")) || bestItem.get("totalValue").longValue() >= highValueThreshold) {
-                    g.drawLootbeam(tileX, tileY, bestItem.get("color").intValue());
+                    hasBeam = true;
+                    beamColor = bestItem.get("color").intValue();
                 }
             }
+            tileEntry.put("hasBeam", hasBeam);
+            tileEntry.put("beamColor", beamColor);
 
-            List screen = g.worldToScreenList(tileX, tileY, 20);
-            if (screen != null) {
-                int baseX = screen.get(0).intValue();
-                int baseY = screen.get(1).intValue();
+            int rowIdx = 0;
+            while (rowIdx < itemsOnTile.size()) {
+                Map item = itemsOnTile.get(rowIdx);
+                int color = item.get("color").intValue();
+                long totalValue = item.get("totalValue").longValue();
+                boolean isHl = toBool(item.get("isHighlighted"));
 
-                int rowIdx = 0;
-                while (rowIdx < itemsOnTile.size()) {
-                    Map item = itemsOnTile.get(rowIdx);
-                    int rowY = baseY - (rowIdx * 14);
-                    int color = item.get("color").intValue();
-                    long totalValue = item.get("totalValue").longValue();
-                    boolean isHl = toBool(item.get("isHighlighted"));
-
-                    String label = buildItemLabel(item);
-                    int textW = g.getTextWidth(label);
-                    int halfW = Math.floor(textW / 2).intValue();
-                    int boxX = baseX - halfW - 3;
-                    int boxY = rowY - 11;
-                    int boxW = textW + 6;
-                    int boxH = 13;
-
-                    if (boxOpacity > 0) {
-                        g.fillRect(boxX, boxY, boxW, boxH, 0x000000, boxOpacity);
-                    }
-
-                    if (isHl || totalValue >= insaneValueThreshold) {
-                        g.drawRect(boxX, boxY, boxW, boxH, color);
-                    } else if (totalValue >= highValueThreshold) {
-                        g.drawRect(boxX, boxY, boxW, boxH, 0x4a4338);
-                    }
-
-                    g.drawCenteredString(label, baseX, rowY - 1, color, textOpacity);
-                    rowIdx++;
+                item.put("label", buildItemLabel(item));
+                item.put("textW", -1);
+                if (isHl || totalValue >= insaneValueThreshold) {
+                    item.put("borderColor", color);
+                } else if (totalValue >= highValueThreshold) {
+                    item.put("borderColor", 0x4a4338);
+                } else {
+                    item.put("borderColor", -1);
                 }
+                rowIdx++;
+            }
+
+            tileEntry.put("items", itemsOnTile);
+            builtTiles.add(tileEntry);
+        }
+        t++;
+    }
+    cachedTiles = builtTiles;
+}
+
+void onGameTick(PluginContext c) {
+    rebuildGroundItemsCache(c);
+}
+
+void onRenderOverlay(PluginContext c, PluginGraphics g) {
+    if (!showNames || c == null || !c.isLoggedIn()) {
+        return;
+    }
+
+    if (cachedTiles == null) {
+        rebuildGroundItemsCache(c);
+    }
+    if (cachedTiles == null || cachedTiles.isEmpty()) {
+        return;
+    }
+
+    int t = 0;
+    while (t < cachedTiles.size()) {
+        Map tile = cachedTiles.get(t);
+        int tileX = tile.get("x").intValue();
+        int tileY = tile.get("y").intValue();
+
+        if (toBool(tile.get("hasBeam"))) {
+            g.drawLootbeam(tileX, tileY, tile.get("beamColor").intValue());
+        }
+
+        List screen = g.worldToScreenList(tileX, tileY, 20);
+        if (screen != null) {
+            int baseX = screen.get(0).intValue();
+            int baseY = screen.get(1).intValue();
+            List itemsOnTile = tile.get("items");
+
+            int rowIdx = 0;
+            while (rowIdx < itemsOnTile.size()) {
+                Map item = itemsOnTile.get(rowIdx);
+                int rowY = baseY - (rowIdx * 14);
+                int color = item.get("color").intValue();
+                int borderColor = item.get("borderColor").intValue();
+                String label = item.get("label") + "";
+
+                int textW = item.get("textW").intValue();
+                if (textW < 0) {
+                    textW = g.getTextWidth(label);
+                    item.put("textW", textW);
+                }
+
+                int halfW = Math.floor(textW / 2).intValue();
+                int boxX = baseX - halfW - 3;
+                int boxY = rowY - 11;
+                int boxW = textW + 6;
+                int boxH = 13;
+
+                if (boxOpacity > 0) {
+                    g.fillRect(boxX, boxY, boxW, boxH, 0x000000, boxOpacity);
+                }
+
+                if (borderColor != -1) {
+                    g.drawRect(boxX, boxY, boxW, boxH, borderColor);
+                }
+
+                g.drawCenteredString(label, baseX, rowY - 1, color, textOpacity);
+                rowIdx++;
             }
         }
         t++;
@@ -445,6 +546,8 @@ boolean onCommand(String command, String args) {
             } else {
                 highlightedItems = item;
             }
+            parsedHighlighted = parsePatternList(highlightedItems);
+            invalidateCache();
             if (ctx != null) {
                 ctx.sendClientMessage("Added to ground item highlights: " + item);
             }
@@ -457,6 +560,8 @@ boolean onCommand(String command, String args) {
     if ("unhighlight".equals(cmd) || "unhl".equals(cmd)) {
         if (!item.isEmpty()) {
             highlightedItems = removePattern(highlightedItems, item);
+            parsedHighlighted = parsePatternList(highlightedItems);
+            invalidateCache();
             if (ctx != null) {
                 ctx.sendClientMessage("Removed from ground item highlights: " + item);
             }
@@ -471,6 +576,8 @@ boolean onCommand(String command, String args) {
             } else {
                 hiddenItems = item;
             }
+            parsedHidden = parsePatternList(hiddenItems);
+            invalidateCache();
             if (ctx != null) {
                 ctx.sendClientMessage("Added to hidden ground items: " + item);
             }
@@ -483,6 +590,8 @@ boolean onCommand(String command, String args) {
     if ("unhide".equals(cmd)) {
         if (!item.isEmpty()) {
             hiddenItems = removePattern(hiddenItems, item);
+            parsedHidden = parsePatternList(hiddenItems);
+            invalidateCache();
             if (ctx != null) {
                 ctx.sendClientMessage("Removed from hidden ground items: " + item);
             }
