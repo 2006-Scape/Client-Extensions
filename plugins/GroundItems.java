@@ -1,7 +1,7 @@
 // @id ground-items
 // @name Ground Items
 // @type plugin
-// @version 1.0.4
+// @version 1.0.5
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style ground item labels, price tiers, lootbeams, and tile collapsing.
@@ -308,25 +308,120 @@ void rebuildGroundItemsCache(PluginContext c) {
         hasValidSig = false;
         return;
     }
-    if (parsedHighlighted == null && highlightedItems != null && !highlightedItems.trim().isEmpty()) {
-        parsedHighlighted = parsePatternList(highlightedItems);
+
+    List rawItems = c.getGroundItems(20);
+    if (rawItems == null || rawItems.isEmpty()) {
+        cachedTiles = c.createList();
+        lastGroundSig = c.getGroundItemsSignature(20);
+        hasValidSig = true;
+        lastCacheMs = System.currentTimeMillis();
+        return;
     }
-    if (parsedHidden == null && hiddenItems != null && !hiddenItems.trim().isEmpty()) {
-        parsedHidden = parsePatternList(hiddenItems);
+
+    List tileKeys = c.createList();
+    Map tileItemsMap = c.createMap();
+    Map tileXMap = c.createMap();
+    Map tileYMap = c.createMap();
+
+    int idx = 0;
+    while (idx < rawItems.size()) {
+        PluginContext.GroundItemWrapper raw = rawItems.get(idx);
+        if (raw.getDistance() <= 20 && !isItemHidden(raw.name)) {
+            boolean isHl = isItemHighlighted(raw.name);
+            int color = getItemColor(raw.totalValue, isHl);
+            String tileKey = raw.worldX + "," + raw.worldY;
+
+            List list = tileItemsMap.get(tileKey);
+            if (list == null) {
+                list = c.createList();
+                tileItemsMap.put(tileKey, list);
+                tileKeys.add(tileKey);
+                tileXMap.put(tileKey, raw.worldX);
+                tileYMap.put(tileKey, raw.worldY);
+            }
+
+            boolean collapsed = false;
+            if (collapseEntries) {
+                int j = 0;
+                while (j < list.size() && !collapsed) {
+                    Map existing = list.get(j);
+                    if (existing.get("id").intValue() == raw.id) {
+                        int newAmount = existing.get("amount").intValue() + raw.amount;
+                        long singleVal = existing.get("singleValue").longValue();
+                        long newTotal = singleVal * newAmount;
+                        existing.put("amount", newAmount);
+                        existing.put("totalValue", newTotal);
+                        existing.put("color", getItemColor(newTotal, toBool(existing.get("isHighlighted"))));
+                        collapsed = true;
+                    }
+                    j++;
+                }
+            }
+
+            if (!collapsed) {
+                Map entry = c.createMap();
+                entry.put("id", raw.id);
+                entry.put("name", raw.name);
+                entry.put("amount", raw.amount);
+                entry.put("singleValue", raw.value);
+                entry.put("totalValue", raw.totalValue);
+                entry.put("isHighlighted", isHl);
+                entry.put("color", color);
+                list.add(entry);
+            }
+        }
+        idx++;
     }
-    cachedTiles = c.buildGroundItemTiles(
-            20,
-            parsedHighlighted,
-            parsedHidden,
-            collapseEntries,
-            showQuantities,
-            showValues,
-            showLootbeam,
-            lowValueThreshold,
-            mediumValueThreshold,
-            highValueThreshold,
-            insaneValueThreshold
-    );
+
+    List builtTiles = c.createList();
+    int t = 0;
+    while (t < tileKeys.size()) {
+        String tileKey = tileKeys.get(t) + "";
+        List itemsOnTile = tileItemsMap.get(tileKey);
+        if (itemsOnTile != null && !itemsOnTile.isEmpty()) {
+            sortTileItems(itemsOnTile);
+
+            Map tileEntry = c.createMap();
+            tileEntry.put("x", tileXMap.get(tileKey).intValue());
+            tileEntry.put("y", tileYMap.get(tileKey).intValue());
+
+            boolean hasBeam = false;
+            int beamColor = 0;
+            if (showLootbeam) {
+                Map bestItem = itemsOnTile.get(itemsOnTile.size() - 1);
+                if (toBool(bestItem.get("isHighlighted")) || bestItem.get("totalValue").longValue() >= highValueThreshold) {
+                    hasBeam = true;
+                    beamColor = bestItem.get("color").intValue();
+                }
+            }
+            tileEntry.put("hasBeam", hasBeam);
+            tileEntry.put("beamColor", beamColor);
+
+            int rowIdx = 0;
+            while (rowIdx < itemsOnTile.size()) {
+                Map item = itemsOnTile.get(rowIdx);
+                int color = item.get("color").intValue();
+                long totalValue = item.get("totalValue").longValue();
+                boolean isHl = toBool(item.get("isHighlighted"));
+
+                item.put("label", buildItemLabel(item));
+                item.put("textW", -1);
+                if (isHl || totalValue >= insaneValueThreshold) {
+                    item.put("borderColor", color);
+                } else if (totalValue >= highValueThreshold) {
+                    item.put("borderColor", 0x4a4338);
+                } else {
+                    item.put("borderColor", -1);
+                }
+                rowIdx++;
+            }
+
+            tileEntry.put("items", itemsOnTile);
+            builtTiles.add(tileEntry);
+        }
+        t++;
+    }
+    cachedTiles = builtTiles;
     lastGroundSig = c.getGroundItemsSignature(20);
     hasValidSig = true;
     lastCacheMs = System.currentTimeMillis();
