@@ -1,6 +1,6 @@
 // @name Quest Helper
 // @type plugin
-// @version 1.3.3
+// @version 1.3.4
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.
@@ -78,6 +78,7 @@ String cachedReqText3 = "";
 int cachedReqCol3 = 0xFF6666;
 String cachedReqText4 = "";
 int cachedReqCol4 = 0xFF6666;
+Object cachedPanelRows = null;
 
 void onStart(PluginContext ctx) {
     overlayVisible = true;
@@ -260,6 +261,59 @@ void updateCachedMarkers(PluginContext ctx) {
         if (reqHave4) { cachedReqText4 = "[OK] " + reqName4; cachedReqCol4 = 0x55FF55; }
         else { cachedReqText4 = "[ ] " + reqName4; cachedReqCol4 = 0xFF6666; }
     }
+
+    java.util.List rows = ctx.createList();
+    java.util.Map header = ctx.createMap();
+    header.put("text", curQuestName);
+    header.put("color", 0xFFD700);
+    header.put("bold", true);
+    header.put("rightReserve", 68);
+    header.put("rightText", curStatusText);
+    header.put("rightColor", curStatusColor);
+    header.put("height", 14);
+    rows.add(header);
+
+    if (!curStepLine1.isEmpty()) { rows.add(curStepLine1); }
+    if (!curStepLine2.isEmpty()) { rows.add(curStepLine2); }
+    if (!curStepLine3.isEmpty()) { rows.add(curStepLine3); }
+
+    if (showDialogueHints && !curDialogueHint.isEmpty()) {
+        java.util.Map dlg = ctx.createMap();
+        dlg.put("gap", 2);
+        dlg.put("text", cachedDlgLine);
+        dlg.put("color", 0x66E0FF);
+        rows.add(dlg);
+    }
+
+    if (showItemChecklist && reqCount > 0) {
+        java.util.Map reqHdr = ctx.createMap();
+        reqHdr.put("gap", 3);
+        reqHdr.put("text", "Required Items:");
+        reqHdr.put("color", 0xFFCC66);
+        reqHdr.put("bold", true);
+        rows.add(reqHdr);
+        if (reqCount >= 1) {
+            java.util.Map r1 = ctx.createMap(); r1.put("text", cachedReqText1); r1.put("color", cachedReqCol1); r1.put("indent", 3); rows.add(r1);
+        }
+        if (reqCount >= 2) {
+            java.util.Map r2 = ctx.createMap(); r2.put("text", cachedReqText2); r2.put("color", cachedReqCol2); r2.put("indent", 3); rows.add(r2);
+        }
+        if (reqCount >= 3) {
+            java.util.Map r3 = ctx.createMap(); r3.put("text", cachedReqText3); r3.put("color", cachedReqCol3); r3.put("indent", 3); rows.add(r3);
+        }
+        if (reqCount >= 4) {
+            java.util.Map r4 = ctx.createMap(); r4.put("text", cachedReqText4); r4.put("color", cachedReqCol4); r4.put("indent", 3); rows.add(r4);
+        }
+    }
+
+    if (curTargetX > 0 && curTargetY > 0) {
+        java.util.Map goRow = ctx.createMap();
+        goRow.put("gap", 2);
+        goRow.put("text", cachedGoLine);
+        goRow.put("color", cachedRgb);
+        rows.add(goRow);
+    }
+    cachedPanelRows = rows;
 }
 
 void readJournalIfOpen(PluginContext ctx) {
@@ -1330,91 +1384,8 @@ void onRenderOverlay(PluginContext ctx, PluginGraphics g) {
         }
     }
 
-    // 2. Quest Helper Overlay Panel
-    int vw = g.getViewportWidth();
-    int vh = g.getViewportHeight();
-    int panelW = 225;
-    if (vw - 20 < panelW) {
-        panelW = vw - 20;
-    }
-    if (panelW < 170) {
-        panelW = 170;
-    }
-    int innerW = panelW - 14;
-
-    int stepRows = 0;
-    if (!curStepLine1.isEmpty()) { stepRows++; }
-    if (!curStepLine2.isEmpty()) { stepRows++; }
-    if (!curStepLine3.isEmpty()) { stepRows++; }
-
-    int hasDlg = 0;
-    if (showDialogueHints && !curDialogueHint.isEmpty()) {
-        hasDlg = 1;
-    }
-    int itemRows = 0;
-    if (showItemChecklist) {
-        itemRows = reqCount;
-    }
-    int hasTargetRow = 0;
-    if (curTargetX > 0 && curTargetY > 0) {
-        hasTargetRow = 1;
-    }
-
-    int panelH = 42 + (stepRows * 12) + (hasDlg * 14) + (itemRows * 12) + (hasTargetRow * 14) + 8;
-    if (itemRows > 0) {
-        panelH += 14;
-    }
-
-    int px = 8;
-    int py = 28;
-    if ("Top Right".equals(panelPosition)) {
-        px = vw - panelW - 8;
-        if (px < 8) { px = 8; }
-        py = 28;
-    } else if ("Bottom Left".equals(panelPosition)) {
-        px = 8;
-        py = vh - panelH - 8;
-        if (py < 28) { py = 28; }
-    }
-
-    g.drawPanel(px, py, panelW, panelH, "Quest Helper");
-
-    int y = py + 33;
-    g.drawStringBoldTruncated(curQuestName, px + 7, y, innerW - 68, 0xFFD700, true);
-    g.drawRightString(curStatusText, px + panelW - 7, y, curStatusColor);
-    y += 14;
-
-    if (!curStepLine1.isEmpty()) {
-        g.drawStringTruncated(curStepLine1, px + 7, y, innerW, 0xFFFFFF, true);
-        y += 12;
-    }
-    if (!curStepLine2.isEmpty()) {
-        g.drawStringTruncated(curStepLine2, px + 7, y, innerW, 0xFFFFFF, true);
-        y += 12;
-    }
-    if (!curStepLine3.isEmpty()) {
-        g.drawStringTruncated(curStepLine3, px + 7, y, innerW, 0xFFFFFF, true);
-        y += 12;
-    }
-
-    if (hasDlg > 0) {
-        y += 2;
-        g.drawStringTruncated(cachedDlgLine, px + 7, y, innerW, 0x66E0FF, true);
-        y += 12;
-    }
-
-    if (itemRows > 0) {
-        y += 3;
-        g.drawStringBold("Required Items:", px + 7, y, 0xFFCC66, true);
-        y += 12;
-        if (reqCount >= 1) { g.drawStringTruncated(cachedReqText1, px + 10, y, innerW - 6, cachedReqCol1, true); y += 12; }
-        if (reqCount >= 2) { g.drawStringTruncated(cachedReqText2, px + 10, y, innerW - 6, cachedReqCol2, true); y += 12; }
-        if (reqCount >= 3) { g.drawStringTruncated(cachedReqText3, px + 10, y, innerW - 6, cachedReqCol3, true); y += 12; }
-        if (reqCount >= 4) { g.drawStringTruncated(cachedReqText4, px + 10, y, innerW - 6, cachedReqCol4, true); y += 12; }
-    }
-
-    if (hasTargetRow > 0) {
-        y += 2;
-        g.drawStringTruncated(cachedGoLine, px + 7, y, innerW, rgb, true);
+    // 2. Quest Helper Overlay Panel (rendered in compiled Java)
+    if (cachedPanelRows != null) {
+        g.drawOverlayPanel(panelPosition, 225, "Quest Helper", cachedPanelRows);
     }
 }
