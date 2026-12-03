@@ -1,6 +1,6 @@
 // @name Quest Helper
 // @type plugin
-// @version 1.3.4
+// @version 1.3.5
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.
@@ -79,10 +79,14 @@ int cachedReqCol3 = 0xFF6666;
 String cachedReqText4 = "";
 int cachedReqCol4 = 0xFF6666;
 Object cachedPanelRows = null;
+int tickCounter = 0;
+boolean forceRefresh = true;
 
 void onStart(PluginContext ctx) {
     overlayVisible = true;
     lastPathPlayerX = -1;
+    tickCounter = 0;
+    forceRefresh = true;
     updateQuestStep(ctx);
 }
 
@@ -124,6 +128,7 @@ void onConfigChanged(String key, Object value) {
     } else if ("chatCommands".equals(key)) {
         chatCommands = toBool(value);
     }
+    forceRefresh = true;
 }
 
 boolean onCommand(PluginContext ctx, String cmd, String[] args) {
@@ -184,6 +189,12 @@ void onGameTick(PluginContext ctx) {
     if (ctx == null || !ctx.isLoggedIn() || !overlayVisible) {
         return;
     }
+    tickCounter++;
+    if (!forceRefresh && cachedPanelRows != null && tickCounter < 15) {
+        return;
+    }
+    tickCounter = 0;
+    forceRefresh = false;
     readJournalIfOpen(ctx);
     updateQuestStep(ctx);
     updateQuestPath(ctx);
