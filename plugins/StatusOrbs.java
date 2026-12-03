@@ -1,7 +1,7 @@
 // @id status-orbs
 // @name Status Orbs
 // @type plugin
-// @version 1.0.7
+// @version 1.0.8
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc Displays OSRS-style Hitpoints, Prayer, Run Energy, and Special Attack orbs around the minimap.
@@ -51,20 +51,6 @@ String ICON_HEART = "ABAAEAA4AAAAAAgAEAAIAAAASAAICOgYCAjwIAgIsAgICEgACABIAAAA/0g
 String ICON_PRAYER = "ABAAEAA8AAAAACgQGCB4EBggEAAAAOAwOEDweICAeAAAAIAAAAD/iIiQ//j4+OgYICgQCAgI6BAYIP/g4Oj/cHiAcAAAADgIAAD/SEhQ//D4+P+wuMC4CAgQwAAAAP+4wMj/8PD4SAAAAEAAAADwICAo/4CIkP/IyMgoGCAosDA4OP9QWGD/uLjA/+jo6P/Y4ODoMDhAWDhASHAYICjIgICI/7jAwP+AgIiAeHiAaAAAALgAAAj/SFBY/+Do6P+wuLgoAAAA8CAoMP/g6PC4AAAA/yAgKP/o8PD/kJCYiAAAAMAIEBA4AAAA/8DAyIggKCi4SFBYhgABAowAAwQFBosABwgJCguKAAwNCQ4PiQAQERIJExSIAAMVFgkXCREYhAADGRQaGwkSFwkcEQwHAwAdHh8gIQmDEoEJIggjJCUmJ4EJhRKBCRIoKQAqKywILQmCEhcuDgoHL4IAGQcwMQkXCRsyBgOGAAYbCRItCokAAzM0CTU2igA3FgksGYoAOB85K4wAOjs4hQA=";
 String ICON_RUN = "ABAAEABBAAAAAAgAAAAYGBAI4CAYCOggGAjoICAQeCAYCP/o0Gj/8OBw//DYcP/w8Hj/iHg4eAAAAPAgGAj/8OB4//jwgP/46Hj/+PiI/4iAQIAAAAD/6NBY//jgWP/42Fj/8NhY//jwYP+IeDD/6Mg4//DQQP/44ED/iHAg/+jIQP/w2ED/+OhI/3hoIBAAAADwKBgI//jYQP/AqDDwUEAQuAgAAEAAAAD/+OBI/7igMP9QQBiAGBAA/+DAQP+AcCB4CAAA/+jQQP/gwDjgEBAA/1hQGFAAAAD/IBgI/8CoOMhYUBhIAAAAgCAYCP+gcBD/qHgQ/7CAGLhoSAgwAAAAcCAYCEAwIACDAIQBiQACA4IEBQaHAAEDBwiBCQoLDIYAAQ0OD4EQERIThgABDRQVFhcYGQyGAAENGoEbGhwdDIYAAQ0eH4EbICEThgAiIx6CGyQlJicohAATHSmDG4EkKissggABBC0khRskIC4vgQABDR6GGzAkMTKBAAEEHiSHGykzNAABNRokhhsfNjc4gQA5OoY7Ojw9PoMAP4cGQJIA";
 String ICON_SPEC = "ABAAEABOAAAAAAj4+PhwiIiQOAAAAAgAAABwiJCQ//D4+KhocHBAAAAI/7C4wLhgaHCoaHB4sGhwcEgAAAj/uMDIUDhASEAQEBi4YGBg8LC4wP/AyMi4WFhg//j4+EAAAABAAAAQQBAQEOi4wMj/sLi4/8jQ2KhweIBIMDAoUMCgWEAYGBj/mIBIuFhQMPCwuMhIAAAAqHB4eP+ggED/oIhQCDg4KBAICAi4YFAw/+jIeP+wsJi4WGBw//DYmP+okFAwEBgg6Ki4wPCoqJj/sJA4sHBgODgoKCDwmHhA/6CISP/AyNCgcHBwuMCgWHhgUDioaFg40LigWBAwKBiwYFg4YCAgIOCwmGD/2LhwSMCgWAjQsGD/0LBg//DIaHDowGDw0LBYgNCwYEDQsGB40LBgCJB4UEDIqFh42LBgkAABAogAAwSCAAUGB4YACAkKggAECwYMhAANgQ4PhAAMBgyCAA2BDg2GAAwGDAAQgQ4NiAAMBhESEw2KABQVDhaIABcAGBkaGxwAHR6EAB8gISITIyQGCiUmJ4MAKCkqKxaBACwtLhaEAC8wMTIzADQ1Njc4hAA5Kjo7PAA9Pj9AQUKCAENERUaFAEdFSIMASUpLhQBMTZIA";
-
-void onConfigChanged(String key, Object value) {
-    if ("showHitpoints".equals(key)) {
-        showHitpoints = Boolean.TRUE.equals(value);
-    } else if ("showPrayer".equals(key)) {
-        showPrayer = Boolean.TRUE.equals(value);
-    } else if ("showRun".equals(key)) {
-        showRun = Boolean.TRUE.equals(value);
-    } else if ("showSpecial".equals(key)) {
-        showSpecial = Boolean.TRUE.equals(value);
-    } else if ("showIcons".equals(key)) {
-        showIcons = Boolean.TRUE.equals(value);
-    }
-}
 
 int getLevelColor(int pct) {
     if (pct >= 75) return 0x00ff00;

@@ -92,7 +92,7 @@
     {
       "id": "status-orbs",
       "name": "Status Orbs",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",
