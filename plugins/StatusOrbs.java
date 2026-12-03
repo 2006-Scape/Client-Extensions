@@ -1,7 +1,7 @@
 // @id status-orbs
 // @name Status Orbs
 // @type plugin
-// @version 1.0.5
+// @version 1.0.6
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc Displays OSRS-style Hitpoints, Prayer, Run Energy, and Special Attack orbs around the minimap.
@@ -18,22 +18,22 @@ boolean showRun = true;
 boolean showSpecial = true;
 boolean showIcons = true;
 
-int ORB_RADIUS = 10;
-int BADGE_WIDTH = 22;
-int BADGE_HEIGHT = 16;
+int ORB_WIDTH = 57;
+int ORB_HEIGHT = 34;
+int ORB_RADIUS = 11;
 
-// OSRS-aligned orb centers inside the 172x156 minimap buffer
-int HP_CX = 27;
-int HP_CY = 50;
+// Exact OSRS orb positions in the 249x156 minimap+bezel buffer (origin at x=516, y=4)
+int HP_X = 1;
+int HP_Y = 39;
 
-int PRAYER_CX = 27;
-int PRAYER_CY = 84;
+int PRAYER_X = 1;
+int PRAYER_Y = 73;
 
-int RUN_CX = 37;
-int RUN_CY = 118;
+int RUN_X = 11;
+int RUN_Y = 107;
 
-int SPEC_CX = 135;
-int SPEC_CY = 118;
+int SPEC_X = 179;
+int SPEC_Y = 107;
 
 int SKILL_HITPOINTS = 3;
 int SKILL_PRAYER = 5;
@@ -42,10 +42,15 @@ int TAB_COMBAT = 0;
 int TAB_STATS = 1;
 int TAB_PRAYER = 5;
 
-String HEART_ICON = "0110001100,1111011110,1111111110,1111111110,1111111110,0111111100,0011111000,0001110000,0000100000";
-String PRAYER_ICON = "0000100000,0000100000,0001110000,0011111000,1111111110,0011111000,0001110000,0000100000,0000100000";
-String RUN_ICON = "0001110000,0001110000,0011100000,0011110000,0011111100,0111111110,0111001111,0000001111";
-String SPEC_ICON = "1100000011,1110000111,0111001110,0011111100,0001111000,0011111100,0111001110,1100000011,1000000001";
+String FRAME_LEFT = "ADkAIgBxAAAAAAgAAABICAgAeAAAALAQCAjwGBgQ6BgQEPAYEBDoEBAQgAAAAHgIAAAQCAgIQAAAALAICAj/GBgQ/0A4MP9YUED/YFhI/0hAOP8wKCDoEBAIsAgAAP8oIBj/UEg4/0hAMPAgIBjwIBgY/zAwKP9QSED/aFhISAgAAEAQCAi4CAgA/2hgULgQEAh4EAgIEAgIABAIAAAIEBAAgBAICOgYGBD/EBAIeAgICLgQCAjwEBAIgAgIADgQEAj/EAgI/2BQSBAYGAgIKCgo/2hYUEgAAAD/ODAo/yAgGKgICADACAgASBAQCBAYGBjwcGhQ/yAYEP9AOChIGBgQsBAQCDgQCAj/KCgg/3BgUEgQCAjAGBAQ/yAYGDgYEBA4AAAAaAAAAP9QQDgIKCgQiBAQCMAIAAD/ODgouBgYEEAYEBBwGBgQ6CAYGPAoKCDwIBgQECAQEAgoEBAQGAgIcAgICEAgGBDgEBAIiCAYEBAQEAgQAAAAiAgIAGgQEAjoEAgIQAgAAEgQEBCwCAgAeBgQELAAAACACAgI8HBgULgYEBAIEAAAeAgIAAggICCAEBAIeBAQCP9oYEjoIBgQuAgICAgQEBD/AJgAhAGwAAIDBAUGgQcICQoLqwAMDQ4PEIQREhMUCQuoABUWEBEXGIIZGhsXHB0PFB6OAJIBgwAfIBMhGBkiIyQBJSYfJygTERApKooACworBwiPLBQtAgAuLxwwEwQxhwAyAigYMxMViAA0FBM1kRgPEzY3OBwwDjmLADoENTsWNIYADTw9Fw+SNRgSFhMwDj6OAD81EC9AhAA0PBIPQZM2QTUXQhNDkABEEBw4gwALLD0PFkWUNhYPNT+RAEYaIUFHggBIE0kWlzYWPEqSAEsSGEyCACtNNUWYNk6TAE8WMCmBAAEsEhNFmDZQlABRHVIMAAEUGBNFlzZTVJQAJxcYCQABFBgTRZc2U1WUACMSDwMAARQYE0WXNlNWlAAnFxgDAAEUGBNFlzYFlQBXEhgJAAEsGBNFlzZFWJQAThAPAwABWRgTRZg2WpMAW0UdBVyBAF0bGJk2KJMAXjUXX4IAYDYSE5c2EzZhkQBVIjA9CYMAYhMXE5U2ExIQU5EAYzUhBlyEACw1Ej0TkkE1GA8QGASPADkaIRMthQAfKxaBGJESgRg1KSwzNT+NAGEOEQ9kiABlFDaSEwciLioTZjVnT4oAYzwRECyKAGhgkmklgQBqYhaBEDxrTwGEAFtsIjVtDxQCpAA0LxwhEhZuJyMnLU4ZNTAhE2RWpgAfb0EYMB0XEhcSEB0XDwZpqgAMIBRBGIEPGA8FXwlcrQABDAkDgQkDXHD8AA==";
+String FRAME_LEFT_GLOW = "ADkAIgB4AAAAAAgAAABIAAAAeAAAALAICAjwIBgQ6CAYEOgYGBCAAAAAEAAAAEAAAACwCAAA/yggGP94aED/sKBY/8i4aP/AsGD/wLBo/8iwaP+QgEj/UEgo6BAQCBAICAiwAAAA/0A4IP+4oGD/gHBI8DAoGPAoIBjwKCgY8CAgGP9YSDD/oJBY/9C4aP+AcEDoEAgIQBAICLgAAAD/WFAw/+DIcP+IeEi4AAAI6BAQEP8YEAh4CAAAuBAICPAYEBDwEBAIgAgIAEgICAA4EBAI/wgICP+omFj/uKhg/0hAKAg4OCj/gHhI/9DAcP8wKCD/ODAo/0hAMP9AODD/MDAg/yAgGKgICADAAAAA/xAQEBAoKBjw6NB4/yAYEP9AOCj/UEg4/0hAOP8gGBhIEBAQsAAACP9gWDj/KCgg/zAwKP9wYED/4NB4wAgICP+wmFj/qJBY/1BIMP/YwHA4AAAAaAAAAP9QQDj/GBAQCFA4KIgAAAD/iIBI/zg4KLggGBBAEBAI/zAoGP/AqGD/EBAIcBgYEOggIBjwUEgoECAQEP+QgFAIKBAQ/4B4QBAYCAjwGBgQcAAAAEAgGBC4GBgQ/7CgYP94cEDgEBAIiCAYEBAQEAjwKCAQiAgIAGgICAj/oJBQ/wCYAIQBsAACAwQFBoEFBwgDCasACgsMDQ4PEIEREhMUFQgWqAAXGBkSExobHB0eHxMgISIjAo4AkgGDACQlJicoHSkDCQEJAQoIKhQRDisDigAWLC0uKo8vFTAxADIzNDU2FxaHADcCBzg5FBeIAAIVOjuRPD0+P0BBNDVCAosAQxcmRBgChgAERUZHPZI7PEhJJjVCSo4AS0w1MzKEAAJFSD1Nkz86Tk9QNgKQAFFSU0GDABYvRj0MSZU/VB8EkQAyHlU2VoIAVzpYDJg/WVqSAFtcE0GCAC1dO0mYP16TAF9gYWKBAAEvSDpJmD9jlABkIWUKAAEVPDpJlz8FZpQACGdcCAABFTw6SZc/BWiUAAMoaQMAARU8OkmXPwVqlAAIEzgDAAEVPDpJlz9rlQBsgSgIAAEvPDpJlz9JbZQAbm9wAwABcTw6SZg/cpMAcwwhdAmBAHVOPJk/B5MAdh93I4IACj9IOpc/OkkkkQBDLTUNCIMABDpHOpQ/gQxPNAWRACxMVQYWhAAvO0hGOpJNOz08GRoXjwAxHjkUCIUAJC0MgTyRSIE8XTMuVSZLjQAxQjVwF4gAMBU/kjouLTIsFERMLSSKACxJNVIvigABCpIsCYEANxcYNVJJCCQBhAAWLC1MOXAVAqQAAjNTVVxgZAgDgQhuHB81VRQXZqYAJCUUEzUhZygTKG8hdw0GA6oACiUHNihpOCgNdCMICa0AAQoIA4EIAwlo/AA=";
+String FRAME_RIGHT = "ADkAIgB3AAAAAAgAAABICAgAeAAAALAQCAjwGBgQ6BgQEPAYEBDoEBAQgAAAAHgIAAAQCAgIQAAAALAICAj/GBgQ/0A4MP9YUED/YFhI/0hAOP8wKCDoEBAIsAgAAP8oIBj/UEg4/0hAMPAgIBjwIBgY/zAwKP9QSED/aFhISAgAAEAQCAi4CAgA/2hgULgQEAh4EAgIEAgIABAIAAAIEBAAgBAICOgYGBD/EBAIeAgICDgQEAj/EAgI/2BQSBAYGAgIKCgo/2hYULgQCAjwEBAIgAgIAEAIAADACAgASBAQCBAYGBj/ODAo8HBoUEgAAAD/QEAw/zAwIP8gIBiwCAgASBgYELAQEAjwEAgIuAgICP8gGBj/QDgoOAAAAEgQCAjAGBAQwAgICDgYEBBICAgIiBAQCEAYEBBwCAgI6CAYEJAIAADwKCAYgBgYEIAIAAB4GBgQ/ygoIBAAAACAGBAQ6CAYGHAYEBDgGBAQQAgICLgYGBCICAAAiBAICBAgEBD/IBgQcAgAAGgQEAj/KCAgCCgQELgYEBB4GBAQ/zg4KDgICAiACAgISBAQEKgAAAAIEBAQeAgIAPBwYFAIKCgQgBAQCBAQEAh4EBAI/2hgSAgQAACwAAAAEBgICOgQCAj+AIQBsAACAwQFBoEHCAkKC6sADA0ODxCEERITFAkLqAAVFhARFxiCGRobFxwdDxQepQAfIBMhGBkiIyQBJSYfJygTERApKoYAkQGKACssHC0TBC6HAC8CKBgwExWCAAsKMQcIjjIUMzSIADUcLQ42iwA3BDg5FjoAHhQTOJAYOzw9PguFABUTEQ4/jgBAOBBBQkNEFw+ROBgSExQrgwBFFiETRpAARxAXDhIPExaRPRYbFzhIgwBIEBgEkQBJGh0SDxOVPRMSFiOBAEoOET0BkgBLEhETlj1DOBIUgQADDxIikwBMPQ8Wlz0WGD06AA0QGE2UAE4bmD1DGBNPAQcRUAuUAFETFpg9GBNSAQYRGQGUAFNUFpg9GBNSAQYRGVWUAFZUFpg9GBNSAQYRV5UAWFQWmD0YE1IBWRE4WpQAWxMWmD0YE1wACRIXXZMAXl84mT0YE1IAYBMcKJMAYTgcYkOVPUMTEgdVAAsUHTwCkQBjZIEQOGJDlD0WDzgxggAJDxEFkQBlZh0TEjgWPUOPPUM9Fg8SMmeCAAtBEBgEjwA2GjBULDgSDxORVBsPGBZohAAeMiE4QI0AaQ4RD2o2MRaBGJASGBI4KSNrhQBsE204ZEyKAGVfERAyY4EAaBQ9kRMHIlqHAG4+FoEQX29MAYQAcHEiOHIPFAKDAHM0kWwliwA6LBwhEhZOJyMnM1sZOC0hE3R1pgAfQlQYLR0XEhcSEB0XDwZsqgAMIBRUGIEPGA8FdglVrQABDAkDgQkDVWv/AJYA";
+String FRAME_RIGHT_GLOW = "ADkAIgB4AAAAAAgAAABIAAAAeAAAALAICAjwIBgQ6CAYEOgYGBCAAAAAEAAAAEAAAACwCAAA/yggGP94aED/sKBY/8i4aP/AsGD/wLBo/8iwaP+QgEj/UEgo6BAQCBAICAiwAAAA/0A4IP+4oGD/gHBI8DAoGPAoIBjwKCgY8CAgGP9YSDD/oJBY/9C4aP+AcEDoEAgIQBAICLgAAAD/WFAw/+DIcP+IeEi4AAAI6BAQEP8YEAg4EBAI/wgICP+omFj/uKhg/0hAKAg4OCj/gHhI/9DAcHgIAAC4EAgI8BgQEPAQEAiACAgAQAgAAMAAAAD/EBAQECgoGPDo0HhICAAA/zAoIP84MCj/SEAw/0BAMP8wMCD/ICAYsAgIAP/AqGBIEBAQsAAACP9gWDjwCAgIuAgICP8gGBj/QDgo/1BIOP9AODD/SEA4OAAAAMAICAj/sJhY/6CQUP8YEBD/MDAo/9DAaP9oYEB4EAgICBAQEIgAAAD/qJhg/yAgILgIAAj/MCgY/1hQOLAQCAhwAAAAkAgAAIAYGBCACAAAeBgYEP8oKCCAGBAQ6CAgGHAYEBDgGBgQuCAYEIgIAAAQICAQ/xgYEGgAAAj/iIBQCCgoEP+woGD/mIhYeAgICP/YwHD/ODAg/gCEAbAAAgMEBQaBBQcIAwmrAAoLDA0ODxCBERITFBUIFqgAFxgZEhMaGxwdHh8TICEiIwKlACQlJicoHSkDCQEJAQoIKhQRDisDhgCRAYoALC0uLzAXFocAMQIHMjMUF4IAFjQ1NiqONxU4OYgAOi4vOwKLADwXJj0YAgA+FT9AkEFCQ0RFFoUAFyZGO0eOAEhJGUpLTE1OT5FAQVA/FSyDAFEYJzACkABSU1RVUE8/DJFEDFZOQFKDAFIvKBeRACweV1hAP5VEP1AMWYEAPgwSDFqSAFsoXF0MlURMQFAVgQADDRNekwAkX2CYRAxBRAIAYQ4aYpQABz+YRExBP2MBBQ8bCZQAZD8MmERBP2UBBhEcAZQAZmcMmERBP2UBBhEdCZQAaGcMmERBP2UBBhFplQBqZwyYREE/ZQFrDyYKlABsPwyYREE/bQAIgRNbkwBub0CZREE/ZQBiFCAqkwBwJnFMlkRMP1A2CQAWFSEUApEAcktzdIFnTJREDE9ANYIACCIRNpEAdUl2d1BADERMj0RMRAxPUDcsggBuNw4yF48APh5XFC1AUE8/kWdWT0EMOIQAAjZ2JkiNAD47Lw0XRzUMgUGQUEFQQCtZWoUANBQ9SUskigB1TC9TNzGBADgVRJE/NjUkhwAxFxgvU0wIJAGEABY0S0kzDRUCgwABOZE0CYsAAi0gdhNfaQgDgQhsHB8vdhQXbqYAJCUUEy8hEygTKHMhVA0GA6oACiUHMCgiMigNHCMICa0AAQoIA4EIAwla/wCWAA==";
+
+String ICON_HEART = "ABAAEAA4AAAAAAgAEAAIAAAASAAICOgYCAjwIAgIsAgICEgACABIAAAA/0gICP/YKCj/4CAg/6AYGKgQCAj/UBAQ/9ggIP+oGBj/8FhY//iAgP/wcHD/+Dg4/5gYGP9IEBD/6CAg//ggILAYCAgIEAAACAAQEP/4iIj/+JCQ//iYmP/oWFj/6BgY/3AYEHgACAD/GAgI/+AoKP/oQED/gBgYkAAAALAQCAj/8CAg/9gYGP/gGBjACAgI/7AgGDgAAAD/QBAQsAAICPBQEBB4AAAA/3gYGP/4ICjwEAgIsCAICEAAAACUAAGEAAKGAAMEBQaBAAcEBQaEAAgJCgsMDQgODwsQBoIACA4REhMUFRaBFwsYEBkaGwQKHB0eHyAXggsPGCEiAiMLJBElhQsPGCYnACgQKSorhgsXFgiBACwtKYYLKQ4IggAuLxeECw8YDDCEAAgWgReCCykQKIYACDGCCxcQBogAMjM0Cw81igAZECkWB4sANi83jAABN4YA";
+String ICON_PRAYER = "ABAAEAA8AAAAACgQGCB4EBggEAAAAOAwOEDweICAeAAAAIAAAAD/iIiQ//j4+OgYICgQCAgI6BAYIP/g4Oj/cHiAcAAAADgIAAD/SEhQ//D4+P+wuMC4CAgQwAAAAP+4wMj/8PD4SAAAAEAAAADwICAo/4CIkP/IyMgoGCAosDA4OP9QWGD/uLjA/+jo6P/Y4ODoMDhAWDhASHAYICjIgICI/7jAwP+AgIiAeHiAaAAAALgAAAj/SFBY/+Do6P+wuLgoAAAA8CAoMP/g6PC4AAAA/yAgKP/o8PD/kJCYiAAAAMAIEBA4AAAA/8DAyIggKCi4SFBYhgABAowAAwQFBosABwgJCguKAAwNCQ4PiQAQERIJExSIAAMVFgkXCREYhAADGRQaGwkSFwkcEQwHAwAdHh8gIQmDEoEJIggjJCUmJ4EJhRKBCRIoKQAqKywILQmCEhcuDgoHL4IAGQcwMQkXCRsyBgOGAAYbCRItCokAAzM0CTU2igA3FgksGYoAOB85K4wAOjs4hQA=";
+String ICON_RUN = "ABAAEAAuAAAAAAgAAAAYGBgI4CAYCOggGAh4IBgI/+DAQP/o0Ej/4MhA//DYSP+AcCh4AAAAEAAAAPAoIAj/+NhI//DQSP/48FD/iHgogAAAAP/46Ej/+OhQ/4hwKP94aCAIKCgQ8CAYCP/oyED/wKg4/0hAGOgYEAj/+OBI/4BwIP/oyEj/IBgI8PjoSJAAAACAKBgI/7CAGP+4iBj/sIgY/8iQIMh4WBBAAAAAcCgYCHgoGAh4KCAIMCgYCIQAgwGKAAIDggQFiAABAwYHCAkKC4cADA0HDg8QERKHAAsKE4EPFBULhwALFRSBDxQVC4cAEhEUgQ8UEQuGAAEECA6BDxQWEheFAAEYGQ6BDw4aGxwLDIMAARgZDg8JDx0OCBUNBYIAARgZDg+BCYEPDh0JHhKBAAEEHw6FCQcQFRKBAAEgGYYODyEKIoIAIySGJSYnKCmDACqGKwUsLZAA";
+String ICON_SPEC = "ABAAEAAsAAAAADgQEBgIEBAgOAAAAP8IEBCwAAgIQCgoMP9QUFi4CAgIECAgKLAICBD/qLC4sHh4gEgAAAj/wMjI/7C4wFAQEBiweICI//D4+LBocHD/wMDI/7jAyEgIEBBAEBAYuGBgYPCwuMC4WFhg//j4+EAAAADouMDI/7i4uP/I0NigcHiASAAAAKhweHioeICIOBAYGP8ICBBIKCgwqHiAgBAICBiwEBAYUAAAAGAACAiRAAEChwADAoIAAQQFhgAGBwiCAAkKCwyEAA0ODxCEABESE4IADRQVFoYAExITABeBFA2IABMSGBkODYoAGhsVHIoAFh0eHyCJAA2BFCEiGxOHABYVFA2BABMSE4UAFw8ODYMAExIjgwAkJQcmhQAnCwqCACgpKocABSuhAA==";
 
 void onConfigChanged(String key, Object value) {
     if ("showHitpoints".equals(key)) {
@@ -70,41 +75,21 @@ int getLevelColor(int pct) {
 
 void drawOrb(
     PluginGraphics g,
-    int cx,
-    int cy,
+    int x,
+    int y,
     boolean badgeOnLeft,
     int current,
     int max,
     int fillColor,
     boolean activeGlow,
-    String iconRows,
-    int iconColor
+    String iconKey,
+    String iconB64
 ) {
-    int badgeX = 0;
-    int textX = 0;
+    int cx = x + 15;
     if (badgeOnLeft) {
-        badgeX = (cx - ORB_RADIUS) - (BADGE_WIDTH - 5);
-        if (badgeX < 0) badgeX = 0;
-        textX = badgeX + 9;
-    } else {
-        badgeX = (cx + ORB_RADIUS) - 5;
-        if (badgeX + BADGE_WIDTH > 172) badgeX = 172 - BADGE_WIDTH;
-        textX = (badgeX + BADGE_WIDTH) - 9;
+        cx = x + 41;
     }
-    int badgeY = cy - (BADGE_HEIGHT / 2);
-
-    // OSRS-style stone pill badge behind the orb side
-    g.fillRect(badgeX + 1, badgeY + 1, BADGE_WIDTH - 2, BADGE_HEIGHT - 2, 0x4a4237, 245);
-    g.drawHorizontalLine(badgeX + 2, badgeY, BADGE_WIDTH - 4, 0x16130f);
-    g.drawHorizontalLine(badgeX + 2, badgeY + BADGE_HEIGHT - 1, BADGE_WIDTH - 4, 0x16130f);
-    g.drawVerticalLine(badgeX, badgeY + 2, BADGE_HEIGHT - 4, 0x16130f);
-    g.drawVerticalLine(badgeX + BADGE_WIDTH - 1, badgeY + 2, BADGE_HEIGHT - 4, 0x16130f);
-    g.drawPixel(badgeX + 1, badgeY + 1, 0x16130f);
-    g.drawPixel(badgeX + BADGE_WIDTH - 2, badgeY + 1, 0x16130f);
-    g.drawPixel(badgeX + 1, badgeY + BADGE_HEIGHT - 2, 0x16130f);
-    g.drawPixel(badgeX + BADGE_WIDTH - 2, badgeY + BADGE_HEIGHT - 2, 0x16130f);
-    g.drawHorizontalLine(badgeX + 2, badgeY + 1, BADGE_WIDTH - 4, 0x7b7060);
-    g.drawHorizontalLine(badgeX + 2, badgeY + BADGE_HEIGHT - 2, BADGE_WIDTH - 4, 0x2c261f);
+    int cy = y + 17;
 
     int safeMax = Math.max(1, max);
     int safeCur = Math.max(0, current);
@@ -114,97 +99,98 @@ void drawOrb(
     if (fillHeight > ORB_RADIUS * 2) fillHeight = ORB_RADIUS * 2;
     int fillStartY = (cy + ORB_RADIUS) - fillHeight;
 
-    int rimColor = 0x7b7060;
-    if (activeGlow) rimColor = 0xe8d07c;
-
-    // Outer dark ring, stone bezel ring, inner dark background, clipped liquid fill
-    g.drawCircle(cx, cy, ORB_RADIUS + 2, 0x16130f);
-    g.drawCircle(cx, cy, ORB_RADIUS + 1, rimColor);
+    // 1. Liquid interior (drawn under the frame's transparent circular hole)
     g.fillCircle(cx, cy, ORB_RADIUS, 0x151310);
     if (safeCur > 0 && fillHeight > 0) {
         g.fillCircleClippedY(cx, cy, ORB_RADIUS, fillStartY, fillColor);
     }
 
-    // Subtle glossy highlight
-    g.drawPixel(cx - 5, cy - 5, 0xeeeae2);
-    g.drawPixel(cx - 4, cy - 6, 0xcbc4b8);
+    // 2. Shaded 57x34 stone frame sprite
+    String frameKey = "orb_l";
+    String frameB64 = FRAME_LEFT;
+    if (badgeOnLeft) {
+        if (activeGlow) {
+            frameKey = "orb_lg";
+            frameB64 = FRAME_LEFT_GLOW;
+        }
+    } else {
+        frameKey = "orb_r";
+        frameB64 = FRAME_RIGHT;
+        if (activeGlow) {
+            frameKey = "orb_rg";
+            frameB64 = FRAME_RIGHT_GLOW;
+        }
+    }
+    g.drawBase64Sprite(frameKey, frameB64, x, y);
 
-    // Centered 10px icon
-    if (showIcons && iconRows != null) {
-        g.drawMonoBitmap(cx - 5, cy - 4, iconRows, iconColor, true);
+    // 3. Anti-aliased 16x16 icon
+    if (showIcons && iconB64 != null) {
+        g.drawBase64Sprite(iconKey, iconB64, cx - 8, cy - 8);
     }
 
-    // Numeric value inside the badge
-    int textY = badgeY + 12;
+    // 4. Numeric readout inside the stone recess
+    int textX = x + 40;
+    if (badgeOnLeft) {
+        textX = x + 17;
+    }
+    int textY = y + 21;
     g.drawCenteredStringShadow("" + safeCur, textX, textY, getLevelColor(pct));
 }
 
-void onRenderMinimap(PluginContext ctx, PluginGraphics g) {
+void onRenderMinimapBezel(PluginContext ctx, PluginGraphics g) {
     if (!ctx.isLoggedIn()) return;
 
     if (showHitpoints) {
-        drawOrb(g, HP_CX, HP_CY, true, ctx.getSkillLevel(SKILL_HITPOINTS), ctx.getSkillMaxLevel(SKILL_HITPOINTS), 0xa81818, false, HEART_ICON, 0xf23434);
+        drawOrb(g, HP_X, HP_Y, true, ctx.getSkillLevel(SKILL_HITPOINTS), ctx.getSkillMaxLevel(SKILL_HITPOINTS), 0x9b1818, false, "icon_hp", ICON_HEART);
     }
 
     if (showPrayer) {
         boolean prayerActive = ctx.isAnyPrayerActive();
-        int fillColor = 0x268eb4;
-        if (prayerActive) fillColor = 0x38c4f0;
-        drawOrb(g, PRAYER_CX, PRAYER_CY, true, ctx.getSkillLevel(SKILL_PRAYER), ctx.getSkillMaxLevel(SKILL_PRAYER), fillColor, prayerActive, PRAYER_ICON, 0xffffff);
+        int fillColor = 0x248ab0;
+        if (prayerActive) fillColor = 0x36c0ec;
+        drawOrb(g, PRAYER_X, PRAYER_Y, true, ctx.getSkillLevel(SKILL_PRAYER), ctx.getSkillMaxLevel(SKILL_PRAYER), fillColor, prayerActive, "icon_pray", ICON_PRAYER);
     }
 
     if (showRun) {
         int energy = Math.max(0, Math.min(100, ctx.getEnergy()));
         boolean running = ctx.isRunEnabled();
-        int fillColor = 0xa8761a;
-        if (running) fillColor = 0xdca828;
-        drawOrb(g, RUN_CX, RUN_CY, true, energy, 100, fillColor, running, RUN_ICON, 0xf8dc5c);
+        int fillColor = 0xa07218;
+        if (running) fillColor = 0xd49c24;
+        drawOrb(g, RUN_X, RUN_Y, true, energy, 100, fillColor, running, "icon_run", ICON_RUN);
     }
 
     if (showSpecial) {
         int spec = Math.max(0, Math.min(100, ctx.getSpecialEnergy()));
         boolean specActive = ctx.isSpecialAttackActive();
-        int fillColor = 0x288c94;
-        if (specActive) fillColor = 0x36c0cc;
-        drawOrb(g, SPEC_CX, SPEC_CY, false, spec, 100, fillColor, specActive, SPEC_ICON, 0xeef4f8);
+        int fillColor = 0x24848c;
+        if (specActive) fillColor = 0x34bcc8;
+        drawOrb(g, SPEC_X, SPEC_Y, false, spec, 100, fillColor, specActive, "icon_spec", ICON_SPEC);
     }
 }
 
-boolean hitTest(int localX, int localY, int cx, int cy, boolean badgeOnLeft) {
-    int badgeX = 0;
-    if (badgeOnLeft) {
-        badgeX = (cx - ORB_RADIUS) - (BADGE_WIDTH - 5);
-        if (badgeX < 0) badgeX = 0;
-    } else {
-        badgeX = (cx + ORB_RADIUS) - 5;
-        if (badgeX + BADGE_WIDTH > 172) badgeX = 172 - BADGE_WIDTH;
-    }
-    int left = Math.min(badgeX, (cx - ORB_RADIUS) - 2);
-    int right = Math.max(badgeX + BADGE_WIDTH, (cx + ORB_RADIUS) + 2);
-    int top = (cy - ORB_RADIUS) - 2;
-    int bottom = (cy + ORB_RADIUS) + 2;
-    return localX >= left && localX <= right && localY >= top && localY <= bottom;
+boolean hitTest(int bezelX, int bezelY, int x, int y) {
+    return bezelX >= x && bezelX < x + ORB_WIDTH && bezelY >= y && bezelY < y + ORB_HEIGHT;
 }
 
-boolean onMinimapClick(PluginContext ctx, int localX, int localY) {
+boolean onMinimapBezelClick(PluginContext ctx, int bezelX, int bezelY) {
     if (!ctx.isLoggedIn()) return false;
 
-    if (showHitpoints && hitTest(localX, localY, HP_CX, HP_CY, true)) {
+    if (showHitpoints && hitTest(bezelX, bezelY, HP_X, HP_Y)) {
         ctx.setTab(TAB_STATS);
         return true;
     }
 
-    if (showPrayer && hitTest(localX, localY, PRAYER_CX, PRAYER_CY, true)) {
+    if (showPrayer && hitTest(bezelX, bezelY, PRAYER_X, PRAYER_Y)) {
         ctx.setTab(TAB_PRAYER);
         return true;
     }
 
-    if (showRun && hitTest(localX, localY, RUN_CX, RUN_CY, true)) {
+    if (showRun && hitTest(bezelX, bezelY, RUN_X, RUN_Y)) {
         ctx.toggleRun();
         return true;
     }
 
-    if (showSpecial && hitTest(localX, localY, SPEC_CX, SPEC_CY, false)) {
+    if (showSpecial && hitTest(bezelX, bezelY, SPEC_X, SPEC_Y)) {
         if (!ctx.toggleSpecialAttack()) {
             ctx.setTab(TAB_COMBAT);
         }
