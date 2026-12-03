@@ -96,7 +96,7 @@
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",
-      "description": "Displays Hitpoints, Prayer, and Run Energy orbs beside the minimap.",
+      "description": "Displays OSRS-style Hitpoints, Prayer, Run Energy, and Special Attack orbs around the minimap.",
       "fileName": "StatusOrbs.java",
       "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/main/plugins/StatusOrbs.java"
     }
