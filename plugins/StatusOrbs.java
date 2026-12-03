@@ -1,7 +1,7 @@
 // @id status-orbs
 // @name Status Orbs
 // @type plugin
-// @version 1.0.2
+// @version 1.0.3
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc Displays OSRS-style Hitpoints, Prayer, Run Energy, and Special Attack orbs around the minimap.
@@ -19,21 +19,21 @@ boolean showSpecial = true;
 boolean showIcons = true;
 
 int ORB_RADIUS = 10;
-int BADGE_WIDTH = 26;
+int BADGE_WIDTH = 24;
 int BADGE_HEIGHT = 16;
 
 // Left-side orbs: number badge on left, orb circle on right hugging the minimap bezel
-int HP_CX = 31;
+int HP_CX = 28;
 int HP_CY = 49;
 
-int PRAYER_CX = 28;
+int PRAYER_CX = 26;
 int PRAYER_CY = 83;
 
-int RUN_CX = 39;
+int RUN_CX = 37;
 int RUN_CY = 117;
 
 // Right-side orb: orb circle on left, number badge on right
-int SPEC_CX = 132;
+int SPEC_CX = 134;
 int SPEC_CY = 117;
 
 int SKILL_HITPOINTS = 3;
@@ -81,8 +81,16 @@ void drawOrb(
     String iconRows,
     int iconColor
 ) {
-    int badgeX = badgeOnLeft ? (cx - ORB_RADIUS - BADGE_WIDTH + 6) : (cx + ORB_RADIUS - 6);
-    if (badgeX < 0) badgeX = 0;
+    int badgeX = 0;
+    int textX = 0;
+    if (badgeOnLeft) {
+        badgeX = (cx - ORB_RADIUS) - (BADGE_WIDTH - 6);
+        if (badgeX < 0) badgeX = 0;
+        textX = badgeX + 9;
+    } else {
+        badgeX = (cx + ORB_RADIUS) - 6;
+        textX = (badgeX + BADGE_WIDTH) - 9;
+    }
     int badgeY = cy - (BADGE_HEIGHT / 2);
 
     // Rounded stone pill badge behind the orb side
@@ -99,11 +107,14 @@ void drawOrb(
     if (pct > 100) pct = 100;
     int fillHeight = (safeCur * (ORB_RADIUS * 2)) / safeMax;
     if (fillHeight > ORB_RADIUS * 2) fillHeight = ORB_RADIUS * 2;
-    int fillStartY = cy + ORB_RADIUS - fillHeight;
+    int fillStartY = (cy + ORB_RADIUS) - fillHeight;
+
+    int rimColor = 0x7c705e;
+    if (activeGlow) rimColor = 0xe2ca76;
 
     // Outer dark shadow, metallic bezel ring, inner dark circle, clipped liquid fill
     g.drawCircle(cx, cy, ORB_RADIUS + 2, 0x110e0a);
-    g.drawCircle(cx, cy, ORB_RADIUS + 1, activeGlow ? 0xe2ca76 : 0x7c705e);
+    g.drawCircle(cx, cy, ORB_RADIUS + 1, rimColor);
     g.fillCircle(cx, cy, ORB_RADIUS, 0x14120f);
     if (safeCur > 0 && fillHeight > 0) {
         g.fillCircleClippedY(cx, cy, ORB_RADIUS, fillStartY, fillColor);
@@ -119,7 +130,6 @@ void drawOrb(
     }
 
     // Numeric value inside the badge
-    int textX = badgeOnLeft ? (badgeX + 10) : (badgeX + BADGE_WIDTH - 10);
     int textY = badgeY + 12;
     g.drawCenteredStringShadow("" + safeCur, textX, textY, getLevelColor(pct));
 }
@@ -133,32 +143,40 @@ void onRenderMinimap(PluginContext ctx, PluginGraphics g) {
 
     if (showPrayer) {
         boolean prayerActive = ctx.isAnyPrayerActive();
-        int fillColor = prayerActive ? 0x34bce8 : 0x2284a8;
+        int fillColor = 0x2284a8;
+        if (prayerActive) fillColor = 0x34bce8;
         drawOrb(g, PRAYER_CX, PRAYER_CY, true, ctx.getSkillLevel(SKILL_PRAYER), ctx.getSkillMaxLevel(SKILL_PRAYER), fillColor, prayerActive, PRAYER_ICON, 0xf4f8ff);
     }
 
     if (showRun) {
         int energy = Math.max(0, Math.min(100, ctx.getEnergy()));
         boolean running = ctx.isRunEnabled();
-        int fillColor = running ? 0xd49c24 : 0x9c6e18;
+        int fillColor = 0x9c6e18;
+        if (running) fillColor = 0xd49c24;
         drawOrb(g, RUN_CX, RUN_CY, true, energy, 100, fillColor, running, RUN_ICON, 0xf2d04e);
     }
 
     if (showSpecial) {
         int spec = Math.max(0, Math.min(100, ctx.getSpecialEnergy()));
         boolean specActive = ctx.isSpecialAttackActive();
-        int fillColor = specActive ? 0x32b8c4 : 0x20848c;
+        int fillColor = 0x20848c;
+        if (specActive) fillColor = 0x32b8c4;
         drawOrb(g, SPEC_CX, SPEC_CY, false, spec, 100, fillColor, specActive, SPEC_ICON, 0xe6eef2);
     }
 }
 
 boolean hitTest(int localX, int localY, int cx, int cy, boolean badgeOnLeft) {
-    int badgeX = badgeOnLeft ? (cx - ORB_RADIUS - BADGE_WIDTH + 6) : (cx + ORB_RADIUS - 6);
-    if (badgeX < 0) badgeX = 0;
-    int left = Math.min(badgeX, cx - ORB_RADIUS - 2);
-    int right = Math.max(badgeX + BADGE_WIDTH, cx + ORB_RADIUS + 2);
-    int top = cy - ORB_RADIUS - 2;
-    int bottom = cy + ORB_RADIUS + 2;
+    int badgeX = 0;
+    if (badgeOnLeft) {
+        badgeX = (cx - ORB_RADIUS) - (BADGE_WIDTH - 6);
+        if (badgeX < 0) badgeX = 0;
+    } else {
+        badgeX = (cx + ORB_RADIUS) - 6;
+    }
+    int left = Math.min(badgeX, (cx - ORB_RADIUS) - 2);
+    int right = Math.max(badgeX + BADGE_WIDTH, (cx + ORB_RADIUS) + 2);
+    int top = (cy - ORB_RADIUS) - 2;
+    int bottom = (cy + ORB_RADIUS) + 2;
     return localX >= left && localX <= right && localY >= top && localY <= bottom;
 }
 
