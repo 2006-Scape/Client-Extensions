@@ -1,6 +1,6 @@
 // @name Quest Helper
 // @type plugin
-// @version 1.3.2
+// @version 1.3.3
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.
@@ -58,6 +58,26 @@ int lastPathTargetY = -1;
 PluginContext.NpcWrapper cachedNpc = null;
 PluginContext.SceneObjectWrapper cachedObj = null;
 PluginContext.GroundItemWrapper cachedGi = null;
+int cachedRgb = 0x00E5FF;
+int cachedNpcX = -1;
+int cachedNpcY = -1;
+String cachedNpcName = "";
+int cachedObjX = -1;
+int cachedObjY = -1;
+int cachedGiX = -1;
+int cachedGiY = -1;
+String cachedGiLabel = "";
+String cachedFallbackLabel = "";
+String cachedDlgLine = "";
+String cachedGoLine = "";
+String cachedReqText1 = "";
+int cachedReqCol1 = 0xFF6666;
+String cachedReqText2 = "";
+int cachedReqCol2 = 0xFF6666;
+String cachedReqText3 = "";
+int cachedReqCol3 = 0xFF6666;
+String cachedReqText4 = "";
+int cachedReqCol4 = 0xFF6666;
 
 void onStart(PluginContext ctx) {
     overlayVisible = true;
@@ -99,6 +119,7 @@ void onConfigChanged(String key, Object value) {
         panelPosition = value + "";
     } else if ("highlightColor".equals(key)) {
         highlightColor = value + "";
+        cachedRgb = getHighlightRgb();
     } else if ("chatCommands".equals(key)) {
         chatCommands = toBool(value);
     }
@@ -169,29 +190,75 @@ void onGameTick(PluginContext ctx) {
 }
 
 void updateCachedMarkers(PluginContext ctx) {
+    cachedRgb = getHighlightRgb();
     cachedNpc = null;
     cachedObj = null;
     cachedGi = null;
-    if (!showWorldMarkers) {
-        return;
-    }
-    if (showNpcHighlight && !curTargetNpc.isEmpty()) {
-        PluginContext.NpcWrapper npc = ctx.findNearestNpc(curTargetNpc);
-        if (npc != null && npc.getDistance() <= 24) {
-            cachedNpc = npc;
+    cachedNpcX = -1;
+    cachedObjX = -1;
+    cachedGiX = -1;
+    if (showWorldMarkers) {
+        if (showNpcHighlight && !curTargetNpc.isEmpty()) {
+            PluginContext.NpcWrapper npc = ctx.findNearestNpc(curTargetNpc);
+            if (npc != null && npc.getDistance() <= 24) {
+                cachedNpc = npc;
+                cachedNpcX = npc.worldX;
+                cachedNpcY = npc.worldY;
+                cachedNpcName = npc.name;
+            }
+        }
+        if (showObjectHighlight && !curTargetObj.isEmpty()) {
+            PluginContext.SceneObjectWrapper obj = ctx.findNearestObject(curTargetObj);
+            if (obj != null && obj.getDistance() <= 24) {
+                cachedObj = obj;
+                cachedObjX = obj.worldX;
+                cachedObjY = obj.worldY;
+            }
+        }
+        if (showObjectHighlight && !curTargetItem.isEmpty()) {
+            PluginContext.GroundItemWrapper gi = ctx.findNearestGroundItem(curTargetItem);
+            if (gi != null && gi.getDistance() <= 24) {
+                cachedGi = gi;
+                cachedGiX = gi.worldX;
+                cachedGiY = gi.worldY;
+                cachedGiLabel = "Take " + gi.name;
+            }
         }
     }
-    if (showObjectHighlight && !curTargetObj.isEmpty()) {
-        PluginContext.SceneObjectWrapper obj = ctx.findNearestObject(curTargetObj);
-        if (obj != null && obj.getDistance() <= 24) {
-            cachedObj = obj;
-        }
+    if (curTargetLabel.isEmpty()) {
+        cachedFallbackLabel = curQuestName;
+    } else {
+        cachedFallbackLabel = curTargetLabel;
     }
-    if (showObjectHighlight && !curTargetItem.isEmpty()) {
-        PluginContext.GroundItemWrapper gi = ctx.findNearestGroundItem(curTargetItem);
-        if (gi != null && gi.getDistance() <= 24) {
-            cachedGi = gi;
+    if (!curDialogueHint.isEmpty()) {
+        cachedDlgLine = "Option: " + curDialogueHint;
+    } else {
+        cachedDlgLine = "";
+    }
+    if (curTargetX > 0 && curTargetY > 0) {
+        String planeStr = "";
+        if (curTargetPlane != ctx.getPlane()) {
+            planeStr = " (Plane " + curTargetPlane + ")";
         }
+        cachedGoLine = "Go: " + getDirectionHint(ctx, curTargetX, curTargetY) + planeStr;
+    } else {
+        cachedGoLine = "";
+    }
+    if (reqCount >= 1) {
+        if (reqHave1) { cachedReqText1 = "[OK] " + reqName1; cachedReqCol1 = 0x55FF55; }
+        else { cachedReqText1 = "[ ] " + reqName1; cachedReqCol1 = 0xFF6666; }
+    }
+    if (reqCount >= 2) {
+        if (reqHave2) { cachedReqText2 = "[OK] " + reqName2; cachedReqCol2 = 0x55FF55; }
+        else { cachedReqText2 = "[ ] " + reqName2; cachedReqCol2 = 0xFF6666; }
+    }
+    if (reqCount >= 3) {
+        if (reqHave3) { cachedReqText3 = "[OK] " + reqName3; cachedReqCol3 = 0x55FF55; }
+        else { cachedReqText3 = "[ ] " + reqName3; cachedReqCol3 = 0xFF6666; }
+    }
+    if (reqCount >= 4) {
+        if (reqHave4) { cachedReqText4 = "[OK] " + reqName4; cachedReqCol4 = 0x55FF55; }
+        else { cachedReqText4 = "[ ] " + reqName4; cachedReqCol4 = 0xFF6666; }
     }
 }
 
@@ -1236,7 +1303,7 @@ void onRenderOverlay(PluginContext ctx, PluginGraphics g) {
         return;
     }
 
-    int rgb = getHighlightRgb();
+    int rgb = cachedRgb;
 
     // 1. 3D World Highlights & Debug-Style Path Overlay
     if (showWorldMarkers) {
@@ -1244,26 +1311,22 @@ void onRenderOverlay(PluginContext ctx, PluginGraphics g) {
             g.drawPathOverlay(questPath, rgb);
         }
         boolean drewEntity = false;
-        if (showNpcHighlight && cachedNpc != null) {
-            g.drawLootbeam(cachedNpc.worldX, cachedNpc.worldY, rgb);
-            g.drawTileOverlay(cachedNpc.worldX, cachedNpc.worldY, rgb, cachedNpc.name);
+        if (showNpcHighlight && cachedNpcX >= 0) {
+            g.drawLootbeam(cachedNpcX, cachedNpcY, rgb);
+            g.drawTileOverlay(cachedNpcX, cachedNpcY, rgb, cachedNpcName);
             drewEntity = true;
         }
-        if (showObjectHighlight && cachedObj != null) {
-            g.drawTileOverlay(cachedObj.worldX, cachedObj.worldY, rgb, curTargetObj);
+        if (showObjectHighlight && cachedObjX >= 0) {
+            g.drawTileOverlay(cachedObjX, cachedObjY, rgb, curTargetObj);
             drewEntity = true;
         }
-        if (showObjectHighlight && cachedGi != null) {
-            g.drawLootbeam(cachedGi.worldX, cachedGi.worldY, rgb);
-            g.drawTileOverlay(cachedGi.worldX, cachedGi.worldY, rgb, "Take " + cachedGi.name);
+        if (showObjectHighlight && cachedGiX >= 0) {
+            g.drawLootbeam(cachedGiX, cachedGiY, rgb);
+            g.drawTileOverlay(cachedGiX, cachedGiY, rgb, cachedGiLabel);
             drewEntity = true;
         }
         if (!drewEntity && curTargetX > 0 && curTargetY > 0) {
-            String lbl = curTargetLabel;
-            if (lbl.isEmpty()) {
-                lbl = curQuestName;
-            }
-            g.drawTileOverlay(curTargetX, curTargetY, rgb, lbl);
+            g.drawTileOverlay(curTargetX, curTargetY, rgb, cachedFallbackLabel);
         }
     }
 
@@ -1336,7 +1399,7 @@ void onRenderOverlay(PluginContext ctx, PluginGraphics g) {
 
     if (hasDlg > 0) {
         y += 2;
-        g.drawStringTruncated("Option: " + curDialogueHint, px + 7, y, innerW, 0x66E0FF, true);
+        g.drawStringTruncated(cachedDlgLine, px + 7, y, innerW, 0x66E0FF, true);
         y += 12;
     }
 
@@ -1344,19 +1407,14 @@ void onRenderOverlay(PluginContext ctx, PluginGraphics g) {
         y += 3;
         g.drawStringBold("Required Items:", px + 7, y, 0xFFCC66, true);
         y += 12;
-        if (reqCount >= 1) { drawReqRow(g, px, y, innerW, reqName1, reqHave1); y += 12; }
-        if (reqCount >= 2) { drawReqRow(g, px, y, innerW, reqName2, reqHave2); y += 12; }
-        if (reqCount >= 3) { drawReqRow(g, px, y, innerW, reqName3, reqHave3); y += 12; }
-        if (reqCount >= 4) { drawReqRow(g, px, y, innerW, reqName4, reqHave4); y += 12; }
+        if (reqCount >= 1) { g.drawStringTruncated(cachedReqText1, px + 10, y, innerW - 6, cachedReqCol1, true); y += 12; }
+        if (reqCount >= 2) { g.drawStringTruncated(cachedReqText2, px + 10, y, innerW - 6, cachedReqCol2, true); y += 12; }
+        if (reqCount >= 3) { g.drawStringTruncated(cachedReqText3, px + 10, y, innerW - 6, cachedReqCol3, true); y += 12; }
+        if (reqCount >= 4) { g.drawStringTruncated(cachedReqText4, px + 10, y, innerW - 6, cachedReqCol4, true); y += 12; }
     }
 
     if (hasTargetRow > 0) {
         y += 2;
-        String dirStr = getDirectionHint(ctx, curTargetX, curTargetY);
-        String planeStr = "";
-        if (curTargetPlane != ctx.getPlane()) {
-            planeStr = " (Plane " + curTargetPlane + ")";
-        }
-        g.drawStringTruncated("Go: " + dirStr + planeStr, px + 7, y, innerW, rgb, true);
+        g.drawStringTruncated(cachedGoLine, px + 7, y, innerW, rgb, true);
     }
 }
