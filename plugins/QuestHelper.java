@@ -1,6 +1,6 @@
 // @name Quest Helper
 // @type plugin
-// @version 1.3.1
+// @version 1.3.2
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.
@@ -55,6 +55,9 @@ int lastPathPlayerX = -1;
 int lastPathPlayerY = -1;
 int lastPathTargetX = -1;
 int lastPathTargetY = -1;
+PluginContext.NpcWrapper cachedNpc = null;
+PluginContext.SceneObjectWrapper cachedObj = null;
+PluginContext.GroundItemWrapper cachedGi = null;
 
 void onStart(PluginContext ctx) {
     overlayVisible = true;
@@ -65,6 +68,9 @@ void onStart(PluginContext ctx) {
 void onStop(PluginContext ctx) {
     overlayVisible = false;
     questPath = null;
+    cachedNpc = null;
+    cachedObj = null;
+    cachedGi = null;
 }
 
 boolean toBool(Object val) {
@@ -159,6 +165,34 @@ void onGameTick(PluginContext ctx) {
     readJournalIfOpen(ctx);
     updateQuestStep(ctx);
     updateQuestPath(ctx);
+    updateCachedMarkers(ctx);
+}
+
+void updateCachedMarkers(PluginContext ctx) {
+    cachedNpc = null;
+    cachedObj = null;
+    cachedGi = null;
+    if (!showWorldMarkers) {
+        return;
+    }
+    if (showNpcHighlight && !curTargetNpc.isEmpty()) {
+        PluginContext.NpcWrapper npc = ctx.findNearestNpc(curTargetNpc);
+        if (npc != null && npc.getDistance() <= 24) {
+            cachedNpc = npc;
+        }
+    }
+    if (showObjectHighlight && !curTargetObj.isEmpty()) {
+        PluginContext.SceneObjectWrapper obj = ctx.findNearestObject(curTargetObj);
+        if (obj != null && obj.getDistance() <= 24) {
+            cachedObj = obj;
+        }
+    }
+    if (showObjectHighlight && !curTargetItem.isEmpty()) {
+        PluginContext.GroundItemWrapper gi = ctx.findNearestGroundItem(curTargetItem);
+        if (gi != null && gi.getDistance() <= 24) {
+            cachedGi = gi;
+        }
+    }
 }
 
 void readJournalIfOpen(PluginContext ctx) {
@@ -1210,28 +1244,19 @@ void onRenderOverlay(PluginContext ctx, PluginGraphics g) {
             g.drawPathOverlay(questPath, rgb);
         }
         boolean drewEntity = false;
-        if (showNpcHighlight && !curTargetNpc.isEmpty()) {
-            PluginContext.NpcWrapper npc = ctx.findNearestNpc(curTargetNpc);
-            if (npc != null && npc.getDistance() <= 24) {
-                g.drawLootbeam(npc.worldX, npc.worldY, rgb);
-                g.drawTileOverlay(npc.worldX, npc.worldY, rgb, npc.name);
-                drewEntity = true;
-            }
+        if (showNpcHighlight && cachedNpc != null) {
+            g.drawLootbeam(cachedNpc.worldX, cachedNpc.worldY, rgb);
+            g.drawTileOverlay(cachedNpc.worldX, cachedNpc.worldY, rgb, cachedNpc.name);
+            drewEntity = true;
         }
-        if (showObjectHighlight && !curTargetObj.isEmpty()) {
-            PluginContext.SceneObjectWrapper obj = ctx.findNearestObject(curTargetObj);
-            if (obj != null && obj.getDistance() <= 24) {
-                g.drawTileOverlay(obj.worldX, obj.worldY, rgb, curTargetObj);
-                drewEntity = true;
-            }
+        if (showObjectHighlight && cachedObj != null) {
+            g.drawTileOverlay(cachedObj.worldX, cachedObj.worldY, rgb, curTargetObj);
+            drewEntity = true;
         }
-        if (showObjectHighlight && !curTargetItem.isEmpty()) {
-            PluginContext.GroundItemWrapper gi = ctx.findNearestGroundItem(curTargetItem);
-            if (gi != null && gi.getDistance() <= 24) {
-                g.drawLootbeam(gi.worldX, gi.worldY, rgb);
-                g.drawTileOverlay(gi.worldX, gi.worldY, rgb, "Take " + gi.name);
-                drewEntity = true;
-            }
+        if (showObjectHighlight && cachedGi != null) {
+            g.drawLootbeam(cachedGi.worldX, cachedGi.worldY, rgb);
+            g.drawTileOverlay(cachedGi.worldX, cachedGi.worldY, rgb, "Take " + cachedGi.name);
+            drewEntity = true;
         }
         if (!drewEntity && curTargetX > 0 && curTargetY > 0) {
             String lbl = curTargetLabel;
