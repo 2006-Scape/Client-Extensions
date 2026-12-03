@@ -88,6 +88,17 @@
       "description": "RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.",
       "fileName": "QuestHelper.java",
       "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/main/plugins/QuestHelper.java"
+    },
+    {
+      "id": "status-orbs",
+      "name": "Status Orbs",
+      "version": "1.0.0",
+      "minApi": "1.0.0",
+      "type": "plugin",
+      "author": "2006Scape",
+      "description": "Displays Hitpoints, Prayer, and Run Energy orbs beside the minimap.",
+      "fileName": "StatusOrbs.java",
+      "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/main/plugins/StatusOrbs.java"
     }
   ]
 }
