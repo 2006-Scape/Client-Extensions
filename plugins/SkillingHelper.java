@@ -1,7 +1,7 @@
 // @id skilling-helper
 // @name Skilling Helper
 // @type plugin
-// @version 1.0.1
+// @version 1.0.2
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc Highlights nearby Fishing, Mining, and Woodcutting spots with live XP/hr, gather counts, idle alerts, and full-inventory warnings.
@@ -15,7 +15,7 @@
 // @config idleTicks|Idle Alert Delay (ticks)|int|4|1|20
 // @config fullInvAlert|Full Inventory Alert|bool|true
 // @config maxHighlights|Max Spot Highlights|int|6|1|16
-// @config maxDistance|Scan Distance (tiles)|int|14|4|24
+// @config maxDistance|Scan Distance (tiles)|int|8|4|16
 // @config panelPosition|Overlay Position|choice|Top Left|Top Left,Top Right,Bottom Left
 // @config highlightColor|Highlight Color|choice|Cyan|Cyan,Gold,Green
 
@@ -27,7 +27,7 @@ boolean idleAlert = true;
 int idleTicks = 4;
 boolean fullInvAlert = true;
 int maxHighlights = 6;
-int maxDistance = 14;
+int maxDistance = 8;
 String panelPosition = "Top Left";
 String highlightColor = "Cyan";
 
@@ -135,7 +135,7 @@ void onConfigChanged(String key, Object value) {
     } else if ("maxHighlights".equals(key)) {
         maxHighlights = Math.max(1, Math.min(16, toInt(value, 6)));
     } else if ("maxDistance".equals(key)) {
-        maxDistance = Math.max(4, Math.min(24, toInt(value, 14)));
+        maxDistance = Math.max(4, Math.min(16, toInt(value, 8)));
     } else if ("panelPosition".equals(key)) {
         panelPosition = value == null ? "Top Left" : value + "";
     } else if ("highlightColor".equals(key)) {
@@ -191,6 +191,7 @@ void onChatMessage(int type, String sender, String message) {
         idleSinceMs = 0L;
         idleAlertSent = false;
         lastPanelMs = 0L;
+        forceScan = true;
     } else if (m.contains("you swing your axe")) {
         detectedSkill = "Woodcutting";
         wasWorking = true;
@@ -205,6 +206,7 @@ void onChatMessage(int type, String sender, String message) {
         idleSinceMs = 0L;
         idleAlertSent = false;
         lastPanelMs = 0L;
+        forceScan = true;
     } else if (m.contains("you swing your pick")) {
         detectedSkill = "Mining";
         wasWorking = true;
@@ -293,8 +295,8 @@ void rebuildSpots(PluginContext c, String skill) {
             boolean wantWc = "Woodcutting".equals(skill);
             for (Object obj : objs) {
                 PluginContext.SceneObjectWrapper so = obj;
-                if (so == null || so.name == null) continue;
-                if (so.getDistance() > maxDistance) continue;
+                if (so == null || so.category != 5 || so.name == null) continue;
+                if (so.getDistance() > maxDistance) break;
                 String nl = so.name.toLowerCase();
                 boolean match = wantWc ? isWoodcuttingObject(nl) : isMiningObject(nl);
                 if (match) {
@@ -304,6 +306,7 @@ void rebuildSpots(PluginContext c, String skill) {
                     m["dist"] = so.getDistance();
                     m["label"] = so.name;
                     found.add(m);
+                    if (found.size() >= maxHighlights) break;
                 }
             }
         }
@@ -428,9 +431,10 @@ void onGameTick(PluginContext c) {
 
     int px = c.getPlayerX();
     int py = c.getPlayerY();
-    boolean movedFar = lastScanX < 0 || Math.abs(px - lastScanX) >= 3 || Math.abs(py - lastScanY) >= 3;
+    boolean movedFar = lastScanX < 0 || Math.abs(px - lastScanX) >= 4 || Math.abs(py - lastScanY) >= 4;
     boolean skillChanged = !skill.equals(lastScanSkill);
-    if (forceScan || cachedSpots == null || skillChanged || movedFar || (now - lastScanMs) >= 1200L) {
+    long scanInterval = "Fishing".equals(skill) ? 3000L : 8000L;
+    if (forceScan || cachedSpots == null || skillChanged || movedFar || (now - lastScanMs) >= scanInterval) {
         forceScan = false;
         lastScanMs = now;
         lastScanX = px;
