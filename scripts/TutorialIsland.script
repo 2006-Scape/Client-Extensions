@@ -1,6 +1,6 @@
 // @name Tutorial Island
 // @author 2006Scape
-// @version 1.4.6
+// @version 1.4.7
 // @minApi 1.0.0
 // @desc Completes Tutorial Island (varp 281 stages 0..1000) automatically to Lumbridge.
 // @type script
@@ -853,13 +853,18 @@ int loop(ctx) {
 
     // Stage 650: Cast Wind Strike on Chicken
     if (stage == 650) {
+        if (px < 3138 || py > 3092) {
+            script.setStatus("Walking to chicken bars");
+            ctx.walkToSmart(3139, 3091);
+            return 1200;
+        }
         script.setStatus("Casting Wind Strike on Chicken");
         PluginContext.NpcWrapper chicken = ctx.findNearestNpc("Chicken");
         if (chicken != null) {
             ctx.castSpellOnNpc(SPELL_WIND_STRIKE, chicken);
             return 1800;
         }
-        ctx.walkToSmart(3140, 3090);
+        ctx.walkToSmart(3139, 3091);
         return 1200;
     }
 
