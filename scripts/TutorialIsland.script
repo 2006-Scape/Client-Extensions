@@ -1,6 +1,6 @@
 // @name Tutorial Island
 // @author 2006Scape
-// @version 1.1.0
+// @version 1.1.1
 // @minApi 1.0.0
 // @desc Completes Tutorial Island (varp 281 stages 0..1000) automatically to Lumbridge.
 // @type script
@@ -13,6 +13,7 @@ int lastStage = -1;
 int stuckCount = 0;
 int lastX = -1;
 int lastY = -1;
+int waitPromptTicks = 0;
 
 int VARP_STAGE = 281;
 int SPELL_WIND_STRIKE = 1152;
@@ -102,6 +103,13 @@ boolean useObjNear(ctx, String name, String action, int wx, int wy) {
         return true;
     }
     return false;
+}
+
+boolean isWaitingChatbox(ctx) {
+    String t1 = ctx.getWidgetText(6180);
+    String t2 = ctx.getWidgetText(6181);
+    String combined = ((t1 == null ? "" : t1) + " " + (t2 == null ? "" : t2)).toLowerCase();
+    return combined.contains("please wait") || combined.contains("attempting to");
 }
 
 int loop(ctx) {
@@ -202,9 +210,18 @@ int loop(ctx) {
     // Stage 30: Chop tree
     if (stage == 30) {
         script.setStatus("Chopping tree");
-        if (ctx.isPlayerAnimating()) return 800;
+        if (ctx.isPlayerAnimating()) {
+            waitPromptTicks = 0;
+            return 800;
+        }
+        if (isWaitingChatbox(ctx) && waitPromptTicks < 10) {
+            waitPromptTicks++;
+            script.setStatus("Chopping tree (waiting...)");
+            return 900;
+        }
+        waitPromptTicks = 0;
         useObjNear(ctx, "Tree", "Chop down", 3100, 3095);
-        return 1200;
+        return 1400;
     }
 
     // Stage 40: Light fire
@@ -230,7 +247,16 @@ int loop(ctx) {
     // Stage 70: Fish shrimp
     if (stage == 70) {
         script.setStatus("Fishing shrimp");
-        if (ctx.isPlayerAnimating()) return 900;
+        if (ctx.isPlayerAnimating()) {
+            waitPromptTicks = 0;
+            return 900;
+        }
+        if (isWaitingChatbox(ctx) && waitPromptTicks < 10) {
+            waitPromptTicks++;
+            script.setStatus("Fishing shrimp (waiting...)");
+            return 900;
+        }
+        waitPromptTicks = 0;
         PluginContext.NpcWrapper spot = ctx.findNearestNpc("Fishing spot");
         if (spot != null) {
             ctx.interactNpc(spot, "Net");
@@ -396,6 +422,12 @@ int loop(ctx) {
     // Stage 260 / 280: Prospect Tin
     if (stage == 260 || stage == 280) {
         script.setStatus("Prospecting Tin rock");
+        if (isWaitingChatbox(ctx) && waitPromptTicks < 10) {
+            waitPromptTicks++;
+            script.setStatus("Prospecting Tin (waiting...)");
+            return 900;
+        }
+        waitPromptTicks = 0;
         PluginContext.SceneObjectWrapper tin = ctx.findNearestObjectById(TIN_ROCK_IDS);
         if (tin != null && tin.getDistance() <= 14) {
             ctx.interactObject(tin, "Prospect");
@@ -408,6 +440,12 @@ int loop(ctx) {
     // Stage 270: Prospect Copper
     if (stage == 270) {
         script.setStatus("Prospecting Copper rock");
+        if (isWaitingChatbox(ctx) && waitPromptTicks < 10) {
+            waitPromptTicks++;
+            script.setStatus("Prospecting Copper (waiting...)");
+            return 900;
+        }
+        waitPromptTicks = 0;
         PluginContext.SceneObjectWrapper copper = ctx.findNearestObjectById(COPPER_ROCK_IDS);
         if (copper != null && copper.getDistance() <= 14) {
             ctx.interactObject(copper, "Prospect");
@@ -420,7 +458,16 @@ int loop(ctx) {
     // Stage 300 / 315: Mine Tin
     if (stage == 300 || stage == 315) {
         script.setStatus("Mining Tin rock");
-        if (ctx.isPlayerAnimating()) return 900;
+        if (ctx.isPlayerAnimating()) {
+            waitPromptTicks = 0;
+            return 900;
+        }
+        if (isWaitingChatbox(ctx) && waitPromptTicks < 10) {
+            waitPromptTicks++;
+            script.setStatus("Mining Tin (waiting...)");
+            return 900;
+        }
+        waitPromptTicks = 0;
         PluginContext.SceneObjectWrapper tin = ctx.findNearestObjectById(TIN_ROCK_IDS);
         if (tin != null && tin.getDistance() <= 14) {
             ctx.interactObject(tin, "Mine");
@@ -433,7 +480,16 @@ int loop(ctx) {
     // Stage 310: Mine Copper
     if (stage == 310) {
         script.setStatus("Mining Copper rock");
-        if (ctx.isPlayerAnimating()) return 900;
+        if (ctx.isPlayerAnimating()) {
+            waitPromptTicks = 0;
+            return 900;
+        }
+        if (isWaitingChatbox(ctx) && waitPromptTicks < 10) {
+            waitPromptTicks++;
+            script.setStatus("Mining Copper (waiting...)");
+            return 900;
+        }
+        waitPromptTicks = 0;
         PluginContext.SceneObjectWrapper copper = ctx.findNearestObjectById(COPPER_ROCK_IDS);
         if (copper != null && copper.getDistance() <= 14) {
             ctx.interactObject(copper, "Mine");

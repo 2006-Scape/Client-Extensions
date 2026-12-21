@@ -37,7 +37,7 @@
     {
       "id": "tutorial-island",
       "name": "Tutorial Island",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "minApi": "1.0.0",
       "type": "script",
       "author": "2006Scape",
@@ -70,7 +70,7 @@
     {
       "id": "ground-items",
       "name": "Ground Items",
-      "version": "1.5.0",
+      "version": "1.5.1",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",

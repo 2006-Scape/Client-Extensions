@@ -1,7 +1,7 @@
 // @id ground-items
 // @name Ground Items
 // @type plugin
-// @version 1.5.0
+// @version 1.5.1
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style ground item labels, price tiers, lootbeams, and tile collapsing.
@@ -274,11 +274,11 @@ String formatRemaining(long remainMs) {
     if (remainMs <= 0L) {
         return "";
     }
-    long secs = remainMs / 1000L;
-    if (secs >= 60L) {
-        long mins = secs / 60L;
-        long rsec = secs % 60L;
-        return mins + "m" + (rsec < 10L ? "0" : "") + rsec + "s";
+    int secs = (remainMs / 1000L).intValue();
+    if (secs >= 60) {
+        int mins = (secs / 60).intValue();
+        int rsec = secs - (mins * 60);
+        return mins + "m" + (rsec < 10 ? "0" : "") + rsec + "s";
     }
     return secs + "s";
 }
