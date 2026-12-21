@@ -1,6 +1,6 @@
 // @name Tutorial Island
 // @author 2006Scape
-// @version 1.2.6
+// @version 1.2.7
 // @minApi 1.0.0
 // @desc Completes Tutorial Island (varp 281 stages 0..1000) automatically to Lumbridge.
 // @type script
@@ -525,10 +525,39 @@ int loop(ctx) {
     if (stage == 320) {
         script.setStatus("Smelting bronze bar");
         int tin = findInv(ctx, "tin ore");
-        int ore = tin >= 0 ? tin : findInv(ctx, "copper ore");
-        PluginContext.SceneObjectWrapper furnace = ctx.findNearestObject("Furnace");
-        if (ore >= 0 && furnace != null) {
-            ctx.useItemOnObject(ore, furnace);
+        int copper = findInv(ctx, "copper ore");
+        if (tin < 0) {
+            script.setStatus("Mining Tin ore");
+            useObjNear(ctx, "Rocks", "Mine", 3076, 9504);
+            return 1400;
+        }
+        if (copper < 0) {
+            script.setStatus("Mining Copper ore");
+            useObjNear(ctx, "Rocks", "Mine", 3086, 9501);
+            return 1400;
+        }
+        if (px <= 3077 && py <= 9497) {
+            ctx.walkToSmart(3079, 9496);
+            return 1200;
+        }
+        PluginContext.SceneObjectWrapper furnace = null;
+        List objs = ctx.getSceneObjects(16);
+        if (objs != null) {
+            int bestD = 999;
+            for (Object obj : objs) {
+                PluginContext.SceneObjectWrapper so = obj;
+                if (so == null || so.name == null) continue;
+                if (so.id == 3044 || so.name.toLowerCase().contains("furnace")) {
+                    int d = Math.abs(so.worldX - 3079) + Math.abs(so.worldY - 9496);
+                    if (d < bestD) {
+                        bestD = d;
+                        furnace = so;
+                    }
+                }
+            }
+        }
+        if (furnace != null) {
+            ctx.useItemOnObject(tin, furnace);
             return 1600;
         }
         ctx.walkToSmart(3079, 9496);
