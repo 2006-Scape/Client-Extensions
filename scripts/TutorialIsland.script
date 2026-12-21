@@ -1,6 +1,6 @@
 // @name Tutorial Island
 // @author 2006Scape
-// @version 1.3.0
+// @version 1.3.1
 // @minApi 1.0.0
 // @desc Completes Tutorial Island (varp 281 stages 0..1000) automatically to Lumbridge.
 // @type script
@@ -178,7 +178,7 @@ int loop(ctx) {
     }
     if (stage == 340 && ctx.getOpenInterfaceId() == 994) {
         ctx.clickContainerItem(SMITH_CONTAINER_ID, 0, ITEM_BRONZE_DAGGER);
-        return 1200;
+        return 2400;
     }
 
     // Advance any open dialogue first
@@ -558,11 +558,12 @@ int loop(ctx) {
     // Stage 340: Smith bronze dagger
     if (stage == 340) {
         script.setStatus("Smithing bronze dagger");
+        if (ctx.getPlayerAnim() != -1) return 900;
         int bar = findInv(ctx, "bronze bar");
         PluginContext.SceneObjectWrapper anvil = ctx.findNearestObject("Anvil");
         if (bar >= 0 && anvil != null) {
             ctx.useItemOnObject(bar, anvil);
-            return 1400;
+            return 1600;
         }
         ctx.walkToSmart(3083, 9499);
         return 1200;
