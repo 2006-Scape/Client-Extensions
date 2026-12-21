@@ -1,6 +1,6 @@
 // @name Tutorial Island
 // @author 2006Scape
-// @version 1.2.4
+// @version 1.2.5
 // @minApi 1.0.0
 // @desc Completes Tutorial Island (varp 281 stages 0..1000) automatically to Lumbridge.
 // @type script
@@ -472,7 +472,9 @@ int loop(ctx) {
         waitPromptTicks = 0;
         PluginContext.SceneObjectWrapper tin = ctx.findNearestObjectById(TIN_ROCK_IDS);
         if (tin != null && tin.getDistance() <= 14) {
-            ctx.interactObject(tin, "Prospect");
+            if (!ctx.interactObject(tin, "Prospect rock")) {
+                ctx.interactObject(tin, "Prospect");
+            }
             return 1600;
         }
         ctx.walkToSmart(3076, 9504);
@@ -490,7 +492,9 @@ int loop(ctx) {
         waitPromptTicks = 0;
         PluginContext.SceneObjectWrapper copper = ctx.findNearestObjectById(COPPER_ROCK_IDS);
         if (copper != null && copper.getDistance() <= 14) {
-            ctx.interactObject(copper, "Prospect");
+            if (!ctx.interactObject(copper, "Prospect rock")) {
+                ctx.interactObject(copper, "Prospect");
+            }
             return 1600;
         }
         ctx.walkToSmart(3086, 9501);
