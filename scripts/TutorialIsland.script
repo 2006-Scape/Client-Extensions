@@ -1,0 +1,677 @@
+// @name Tutorial Island
+// @author 2006Scape
+// @version 1.1.0
+// @minApi 1.0.0
+// @desc Completes Tutorial Island (varp 281 stages 0..1000) automatically to Lumbridge.
+// @type script
+// @config acceptDefaults|Accept Default Appearance|bool|true
+// @config showOverlay|Show Status Overlay|bool|true
+
+boolean acceptDefaults = true;
+boolean showOverlay = true;
+int lastStage = -1;
+int stuckCount = 0;
+int lastX = -1;
+int lastY = -1;
+
+int VARP_STAGE = 281;
+int SPELL_WIND_STRIKE = 1152;
+int WIDGET_ACCEPT_DESIGN = 3651;
+int WIDGET_EMOTE_YES = 168;
+int WIDGET_COOK_1 = 13720; // hex 0x3598 -> server button 53152
+int SMITH_CONTAINER_ID = 1119;
+int ITEM_BRONZE_DAGGER = 1205;
+int[] TIN_ROCK_IDS = { 2094, 2095, 3043, 9716, 9714, 11958, 11957, 11959, 11933, 11934, 11935, 14903, 14902 };
+int[] COPPER_ROCK_IDS = { 3042, 2091, 2090, 9708, 9709, 9710, 11960, 14906, 14907 };
+
+void onConfigChanged(key, value) {
+    if ("acceptDefaults".equals(key)) {
+        acceptDefaults = value != null && "true".equalsIgnoreCase(value + "");
+    } else if ("showOverlay".equals(key)) {
+        showOverlay = value != null && "true".equalsIgnoreCase(value + "");
+    }
+}
+
+void onStart(ctx) {
+    lastStage = -1;
+    stuckCount = 0;
+    script.setStatus("Starting Tutorial Island...");
+    if (ctx != null) {
+        ctx.sendClientMessage("[Tutorial Island] Script started.");
+    }
+}
+
+void onStop(ctx) {
+    if (ctx != null) {
+        ctx.sendClientMessage("[Tutorial Island] Script stopped.");
+    }
+}
+
+boolean handleDialogue(ctx, int stage) {
+    if (!ctx.isDialogueOpen()) {
+        return false;
+    }
+    if (ctx.canContinueDialogue()) {
+        ctx.continueDialogue();
+        return true;
+    }
+    if (ctx.getDialogueOptionCount() > 0) {
+        if (stage == 670) {
+            if (ctx.selectDialogueOption("Yes")) return true;
+            if (ctx.selectDialogueOption("mainland")) return true;
+            if (ctx.selectDialogueOption("No, I'm not")) return true;
+        }
+        if (stage == 510) {
+            if (ctx.selectDialogueOption("Yes")) return true;
+        }
+        if (ctx.selectDialogueOption("Yes")) return true;
+        if (ctx.selectDialogueOption(0)) return true;
+    }
+    return false;
+}
+
+int findInv(ctx, String needle) {
+    String lower = needle.toLowerCase();
+    for (int i = 0; i < 28; i++) {
+        String name = ctx.getInventoryItemName(i);
+        if (name != null && name.toLowerCase().contains(lower)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+boolean talkNpc(ctx, String name) {
+    PluginContext.NpcWrapper npc = ctx.findNearestNpc(name);
+    if (npc == null) return false;
+    if (npc.getDistance() > 10) {
+        ctx.walkToSmart(npc.worldX, npc.worldY);
+        return true;
+    }
+    if (ctx.interactNpc(npc, "Talk-to")) return true;
+    return ctx.interactNpc(npc, "Talk");
+}
+
+boolean useObjNear(ctx, String name, String action, int wx, int wy) {
+    PluginContext.SceneObjectWrapper obj = ctx.findNearestObjectWithAction(action, name);
+    if (obj != null && obj.getDistance() <= 14) {
+        return ctx.interactObject(obj, action);
+    }
+    if (wx > 0 && wy > 0) {
+        ctx.walkToSmart(wx, wy);
+        return true;
+    }
+    return false;
+}
+
+int loop(ctx) {
+    if (ctx == null || !ctx.isLoggedIn()) {
+        return 1000;
+    }
+
+    int stage = ctx.getVarp(VARP_STAGE);
+    if (stage >= 1000) {
+        script.setStatus("Tutorial Island Complete!");
+        ctx.sendClientMessage("[Tutorial Island] Completed! Welcome to Lumbridge.");
+        return -1;
+    }
+
+    if (stage != lastStage) {
+        lastStage = stage;
+        stuckCount = 0;
+        script.setStatus("Stage " + stage);
+    }
+
+    int px = ctx.getPlayerX();
+    int py = ctx.getPlayerY();
+    if (px == lastX && py == lastY) {
+        stuckCount++;
+    } else {
+        stuckCount = 0;
+        lastX = px;
+        lastY = py;
+    }
+
+    // Close bank once stage advances past 510
+    if (ctx.isBankOpen() && stage >= 520) {
+        ctx.closeBank();
+        return 600;
+    }
+
+    // Handle active cook/smith interfaces
+    if (stage == 80 && ctx.getOpenInterfaceId() == 1743) {
+        ctx.clickWidget(WIDGET_COOK_1);
+        return 1200;
+    }
+    if (stage == 340 && ctx.getOpenInterfaceId() == 994) {
+        ctx.clickContainerItem(SMITH_CONTAINER_ID, 0, ITEM_BRONZE_DAGGER);
+        return 1200;
+    }
+
+    // Advance any open dialogue first
+    if (handleDialogue(ctx, stage)) {
+        return 650;
+    }
+
+    // Stage 0: Character Design
+    if (stage == 0) {
+        if (acceptDefaults && ctx.getOpenInterfaceId() == 3559) {
+            ctx.clickWidget(WIDGET_ACCEPT_DESIGN);
+            return 1000;
+        }
+        script.setStatus("Accepting appearance...");
+        ctx.clickWidget(WIDGET_ACCEPT_DESIGN);
+        return 1000;
+    }
+
+    // Stage 1 / 3: RuneScape Guide
+    if (stage == 1 || stage == 3) {
+        script.setStatus("Talking to Guide");
+        talkNpc(ctx, "Guide");
+        return 1000;
+    }
+
+    // Stage 2: Open Wrench tab
+    if (stage == 2) {
+        script.setStatus("Opening Settings tab");
+        ctx.clickTab(11);
+        return 900;
+    }
+
+    // Stage 7: Leave Guide house
+    if (stage == 7) {
+        script.setStatus("Leaving Guide house");
+        useObjNear(ctx, "Door", "Open", 3097, 3107);
+        return 1200;
+    }
+
+    // Stage 10 / 60: Survival Expert
+    if (stage == 10 || stage == 60) {
+        script.setStatus("Talking to Survival Expert");
+        talkNpc(ctx, "Survival Expert");
+        return 1000;
+    }
+
+    // Stage 20: Open Backpack tab
+    if (stage == 20) {
+        script.setStatus("Opening Inventory tab");
+        ctx.clickTab(3);
+        return 900;
+    }
+
+    // Stage 30: Chop tree
+    if (stage == 30) {
+        script.setStatus("Chopping tree");
+        if (ctx.isPlayerAnimating()) return 800;
+        useObjNear(ctx, "Tree", "Chop down", 3100, 3095);
+        return 1200;
+    }
+
+    // Stage 40: Light fire
+    if (stage == 40) {
+        script.setStatus("Lighting fire");
+        int tinder = findInv(ctx, "tinderbox");
+        int logs = findInv(ctx, "logs");
+        if (tinder >= 0 && logs >= 0) {
+            ctx.useItemOnItem(tinder, logs);
+            return 1400;
+        }
+        useObjNear(ctx, "Tree", "Chop down", 3100, 3095);
+        return 1200;
+    }
+
+    // Stage 50: Open Skills tab
+    if (stage == 50) {
+        script.setStatus("Opening Skills tab");
+        ctx.clickTab(1);
+        return 900;
+    }
+
+    // Stage 70: Fish shrimp
+    if (stage == 70) {
+        script.setStatus("Fishing shrimp");
+        if (ctx.isPlayerAnimating()) return 900;
+        PluginContext.NpcWrapper spot = ctx.findNearestNpc("Fishing spot");
+        if (spot != null) {
+            ctx.interactNpc(spot, "Net");
+            return 1400;
+        }
+        ctx.walkToSmart(3101, 3092);
+        return 1200;
+    }
+
+    // Stage 80: Cook shrimp
+    if (stage == 80) {
+        script.setStatus("Cooking shrimp");
+        int shrimp = findInv(ctx, "raw shrimps");
+        if (shrimp < 0) {
+            PluginContext.NpcWrapper spot = ctx.findNearestNpc("Fishing spot");
+            if (spot != null) ctx.interactNpc(spot, "Net");
+            return 1400;
+        }
+        PluginContext.SceneObjectWrapper fire = ctx.findNearestObject("Fire");
+        if (fire != null && fire.getDistance() <= 14) {
+            ctx.useItemOnObject(shrimp, fire);
+            return 1400;
+        }
+        int tinder = findInv(ctx, "tinderbox");
+        int logs = findInv(ctx, "logs");
+        if (tinder >= 0 && logs >= 0) {
+            ctx.useItemOnItem(tinder, logs);
+            return 1400;
+        }
+        useObjNear(ctx, "Tree", "Chop down", 3100, 3095);
+        return 1200;
+    }
+
+    // Stage 90: Leave survival area
+    if (stage == 90) {
+        script.setStatus("Opening Survival gate");
+        useObjNear(ctx, "Gate", "Open", 3089, 3092);
+        return 1200;
+    }
+
+    // Stage 120: Master Chef
+    if (stage == 120) {
+        script.setStatus("Going to Master Chef");
+        if (px > 3078) {
+            useObjNear(ctx, "Door", "Open", 3079, 3084);
+            return 1200;
+        }
+        talkNpc(ctx, "Master Chef");
+        return 1000;
+    }
+
+    // Stage 130: Make dough
+    if (stage == 130) {
+        script.setStatus("Making bread dough");
+        int flour = findInv(ctx, "pot of flour");
+        int water = findInv(ctx, "bucket of water");
+        if (flour >= 0 && water >= 0) {
+            ctx.useItemOnItem(flour, water);
+            return 1200;
+        }
+        talkNpc(ctx, "Master Chef");
+        return 1000;
+    }
+
+    // Stage 140: Bake bread
+    if (stage == 140) {
+        script.setStatus("Baking bread");
+        int dough = findInv(ctx, "bread dough");
+        PluginContext.SceneObjectWrapper range = ctx.findNearestObject("Range");
+        if (dough >= 0 && range != null) {
+            ctx.useItemOnObject(dough, range);
+            return 1400;
+        }
+        ctx.walkToSmart(3075, 3081);
+        return 1200;
+    }
+
+    // Stage 150: Open Music tab
+    if (stage == 150) {
+        script.setStatus("Opening Music tab");
+        ctx.clickTab(13);
+        return 900;
+    }
+
+    // Stage 160: Exit Chef house
+    if (stage == 160) {
+        script.setStatus("Leaving Chef house");
+        useObjNear(ctx, "Door", "Open", 3072, 3090);
+        return 1200;
+    }
+
+    // Stage 170: Open Emotes tab
+    if (stage == 170) {
+        script.setStatus("Opening Emotes tab");
+        ctx.clickTab(12);
+        return 900;
+    }
+
+    // Stage 180: Perform Yes emote
+    if (stage == 180) {
+        script.setStatus("Performing Yes emote");
+        ctx.clickWidget(WIDGET_EMOTE_YES);
+        return 1200;
+    }
+
+    // Stage 190: Turn Run on
+    if (stage == 190) {
+        script.setStatus("Enabling Run");
+        ctx.setRun(true);
+        return 900;
+    }
+
+    // Stage 200: Walk to Quest Guide
+    if (stage == 200) {
+        script.setStatus("Walking to Quest Guide");
+        if (py < 3125 && px < 3090) {
+            ctx.walkToSmart(3086, 3126);
+            return 1200;
+        }
+        if (py >= 3125) {
+            useObjNear(ctx, "Door", "Open", 3086, 3126);
+            return 1200;
+        }
+        talkNpc(ctx, "Quest Guide");
+        return 1000;
+    }
+
+    // Stage 210: Talk to Quest Guide to unlock Quest tab prompt
+    if (stage == 210) {
+        script.setStatus("Talking to Quest Guide");
+        talkNpc(ctx, "Quest Guide");
+        return 1000;
+    }
+
+    // Stage 220: Open Quest tab
+    if (stage == 220) {
+        script.setStatus("Opening Quest tab");
+        ctx.clickTab(2);
+        return 900;
+    }
+
+    // Stage 230: Talk to Quest Guide again
+    if (stage == 230) {
+        script.setStatus("Talking to Quest Guide");
+        talkNpc(ctx, "Quest Guide");
+        return 1000;
+    }
+
+    // Stage 240: Descend ladder into mine
+    if (stage == 240) {
+        script.setStatus("Climbing down ladder");
+        useObjNear(ctx, "Ladder", "Climb-down", 3088, 3120);
+        return 1400;
+    }
+
+    // Stage 250 / 290 / 330: Mining Instructor
+    if (stage == 250 || stage == 290 || stage == 330) {
+        script.setStatus("Talking to Mining Instructor");
+        talkNpc(ctx, "Mining Instructor");
+        return 1000;
+    }
+
+    // Stage 260 / 280: Prospect Tin
+    if (stage == 260 || stage == 280) {
+        script.setStatus("Prospecting Tin rock");
+        PluginContext.SceneObjectWrapper tin = ctx.findNearestObjectById(TIN_ROCK_IDS);
+        if (tin != null && tin.getDistance() <= 14) {
+            ctx.interactObject(tin, "Prospect");
+            return 1600;
+        }
+        ctx.walkToSmart(3076, 9504);
+        return 1200;
+    }
+
+    // Stage 270: Prospect Copper
+    if (stage == 270) {
+        script.setStatus("Prospecting Copper rock");
+        PluginContext.SceneObjectWrapper copper = ctx.findNearestObjectById(COPPER_ROCK_IDS);
+        if (copper != null && copper.getDistance() <= 14) {
+            ctx.interactObject(copper, "Prospect");
+            return 1600;
+        }
+        ctx.walkToSmart(3086, 9501);
+        return 1200;
+    }
+
+    // Stage 300 / 315: Mine Tin
+    if (stage == 300 || stage == 315) {
+        script.setStatus("Mining Tin rock");
+        if (ctx.isPlayerAnimating()) return 900;
+        PluginContext.SceneObjectWrapper tin = ctx.findNearestObjectById(TIN_ROCK_IDS);
+        if (tin != null && tin.getDistance() <= 14) {
+            ctx.interactObject(tin, "Mine");
+            return 1400;
+        }
+        ctx.walkToSmart(3076, 9504);
+        return 1200;
+    }
+
+    // Stage 310: Mine Copper
+    if (stage == 310) {
+        script.setStatus("Mining Copper rock");
+        if (ctx.isPlayerAnimating()) return 900;
+        PluginContext.SceneObjectWrapper copper = ctx.findNearestObjectById(COPPER_ROCK_IDS);
+        if (copper != null && copper.getDistance() <= 14) {
+            ctx.interactObject(copper, "Mine");
+            return 1400;
+        }
+        ctx.walkToSmart(3086, 9501);
+        return 1200;
+    }
+
+    // Stage 320: Smelt bronze bar
+    if (stage == 320) {
+        script.setStatus("Smelting bronze bar");
+        int tin = findInv(ctx, "tin ore");
+        int ore = tin >= 0 ? tin : findInv(ctx, "copper ore");
+        PluginContext.SceneObjectWrapper furnace = ctx.findNearestObject("Furnace");
+        if (ore >= 0 && furnace != null) {
+            ctx.useItemOnObject(ore, furnace);
+            return 1600;
+        }
+        ctx.walkToSmart(3079, 9496);
+        return 1200;
+    }
+
+    // Stage 340: Smith bronze dagger
+    if (stage == 340) {
+        script.setStatus("Smithing bronze dagger");
+        int bar = findInv(ctx, "bronze bar");
+        PluginContext.SceneObjectWrapper anvil = ctx.findNearestObject("Anvil");
+        if (bar >= 0 && anvil != null) {
+            ctx.useItemOnObject(bar, anvil);
+            return 1400;
+        }
+        ctx.walkToSmart(3083, 9499);
+        return 1200;
+    }
+
+    // Stage 360: Open Combat gate
+    if (stage == 360) {
+        script.setStatus("Opening Combat gate");
+        useObjNear(ctx, "Gate", "Open", 3094, 9503);
+        return 1200;
+    }
+
+    // Stage 370 / 410: Combat Instructor
+    if (stage == 370 || stage == 410) {
+        script.setStatus("Talking to Combat Instructor");
+        talkNpc(ctx, "Combat Instructor");
+        return 1000;
+    }
+
+    // Stage 390: Open Worn Equipment tab
+    if (stage == 390) {
+        script.setStatus("Opening Equipment tab");
+        ctx.clickTab(4);
+        return 900;
+    }
+
+    // Stage 400: Equip bronze dagger
+    if (stage == 400) {
+        script.setStatus("Equipping bronze dagger");
+        int dagger = findInv(ctx, "bronze dagger");
+        if (dagger >= 0) ctx.equipItem(dagger);
+        return 1000;
+    }
+
+    // Stage 420: Equip sword & shield
+    if (stage == 420) {
+        script.setStatus("Equipping sword & shield");
+        int sword = findInv(ctx, "bronze sword");
+        int shield = findInv(ctx, "wooden shield");
+        if (sword >= 0) {
+            ctx.equipItem(sword);
+            return 800;
+        }
+        if (shield >= 0) {
+            ctx.equipItem(shield);
+            return 800;
+        }
+        return 1000;
+    }
+
+    // Stage 430: Open Combat tab
+    if (stage == 430) {
+        script.setStatus("Opening Combat tab");
+        ctx.clickTab(0);
+        return 900;
+    }
+
+    // Stage 440 / 470: Melee Giant rat
+    if (stage == 440 || stage == 470) {
+        script.setStatus("Fighting Giant rat (melee)");
+        if (ctx.isPlayerInCombat()) return 900;
+        if (px > 3111) {
+            useObjNear(ctx, "Gate", "Open", 3111, 9518);
+            return 1200;
+        }
+        PluginContext.NpcWrapper rat = ctx.findNearestNpc("Giant rat");
+        if (rat != null) {
+            ctx.interactNpc(rat, "Attack");
+            return 1200;
+        }
+        ctx.walkToSmart(3105, 9518);
+        return 1200;
+    }
+
+    // Stage 480: Ranged Giant rat
+    if (stage == 480) {
+        script.setStatus("Fighting Giant rat (ranged)");
+        int bow = findInv(ctx, "shortbow");
+        int arrows = findInv(ctx, "bronze arrow");
+        if (bow >= 0) {
+            ctx.equipItem(bow);
+            return 700;
+        }
+        if (arrows >= 0) {
+            ctx.equipItem(arrows);
+            return 700;
+        }
+        if (ctx.isPlayerInCombat()) return 900;
+        PluginContext.NpcWrapper rat = ctx.findNearestNpc("Giant rat");
+        if (rat != null) {
+            ctx.interactNpc(rat, "Attack");
+            return 1200;
+        }
+        ctx.walkToSmart(3110, 9518);
+        return 1200;
+    }
+
+    // Stage 500: Climb bank ladder
+    if (stage == 500) {
+        script.setStatus("Climbing up to bank");
+        useObjNear(ctx, "Ladder", "Climb-up", 3111, 9525);
+        return 1400;
+    }
+
+    // Stage 510: Use Bank booth
+    if (stage == 510) {
+        script.setStatus("Opening Bank");
+        useObjNear(ctx, "Bank booth", "Use", 3122, 3124);
+        return 1200;
+    }
+
+    // Stage 520: Exit Bank to Financial Advisor
+    if (stage == 520) {
+        script.setStatus("Leaving Bank");
+        useObjNear(ctx, "Door", "Open", 3124, 3124);
+        return 1200;
+    }
+
+    // Stage 530: Financial Advisor
+    if (stage == 530) {
+        script.setStatus("Talking to Financial Advisor");
+        talkNpc(ctx, "Financial Advisor");
+        return 1000;
+    }
+
+    // Stage 540: Exit Financial Advisor
+    if (stage == 540) {
+        script.setStatus("Leaving Financial Advisor");
+        useObjNear(ctx, "Door", "Open", 3129, 3124);
+        return 1200;
+    }
+
+    // Stage 550 / 570 / 600: Brother Brace (Chapel)
+    if (stage == 550 || stage == 570 || stage == 600) {
+        script.setStatus("Talking to Brother Brace");
+        if (px < 3125 || py > 3112) {
+            ctx.walkToSmart(3124, 3107);
+            return 1200;
+        }
+        talkNpc(ctx, "Brother Brace");
+        return 1000;
+    }
+
+    // Stage 560: Prayer tab
+    if (stage == 560) {
+        script.setStatus("Opening Prayer tab");
+        ctx.clickTab(5);
+        return 900;
+    }
+
+    // Stage 580: Friends tab
+    if (stage == 580) {
+        script.setStatus("Opening Friends tab");
+        ctx.clickTab(8);
+        return 900;
+    }
+
+    // Stage 590: Ignore tab
+    if (stage == 590) {
+        script.setStatus("Opening Ignore tab");
+        ctx.clickTab(9);
+        return 900;
+    }
+
+    // Stage 605: Exit Chapel
+    if (stage == 605) {
+        script.setStatus("Leaving Chapel");
+        useObjNear(ctx, "Door", "Open", 3122, 3103);
+        return 1200;
+    }
+
+    // Stage 610 / 640 / 670: Magic Instructor
+    if (stage == 610 || stage == 640 || stage == 670) {
+        script.setStatus("Talking to Magic Instructor");
+        talkNpc(ctx, "Magic Instructor");
+        return 1000;
+    }
+
+    // Stage 620: Magic tab
+    if (stage == 620) {
+        script.setStatus("Opening Magic tab");
+        ctx.clickTab(6);
+        return 900;
+    }
+
+    // Stage 650: Cast Wind Strike on Chicken
+    if (stage == 650) {
+        script.setStatus("Casting Wind Strike on Chicken");
+        PluginContext.NpcWrapper chicken = ctx.findNearestNpc("Chicken");
+        if (chicken != null) {
+            ctx.castSpellOnNpc(SPELL_WIND_STRIKE, chicken);
+            return 1800;
+        }
+        ctx.walkToSmart(3140, 3090);
+        return 1200;
+    }
+
+    script.setStatus("Stage " + stage + " (waiting)");
+    return 1000;
+}
+
+void onRenderOverlay(ctx, g) {
+    if (!showOverlay || ctx == null || g == null || !ctx.isLoggedIn()) return;
+    int stage = ctx.getVarp(VARP_STAGE);
+    if (stage >= 1000) return;
+    List rows = ctx.createList();
+    rows.add("Stage (varp 281): " + stage);
+    rows.add(script.getStatus());
+    g.drawOverlayPanel("Top Left", 200, "Tutorial Island", rows);
+}

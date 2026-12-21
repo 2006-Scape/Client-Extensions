@@ -35,6 +35,17 @@
       "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/main/scripts/CowKiller.script"
     },
     {
+      "id": "tutorial-island",
+      "name": "Tutorial Island",
+      "version": "1.1.0",
+      "minApi": "1.0.0",
+      "type": "script",
+      "author": "2006Scape",
+      "description": "Completes Tutorial Island (varp 281 stages 0..1000) automatically to Lumbridge.",
+      "fileName": "TutorialIsland.script",
+      "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/main/scripts/TutorialIsland.script"
+    },
+    {
       "id": "woodcutter",
       "name": "Woodcutter",
       "version": "1.2.14",
