@@ -1,6 +1,6 @@
 // @name Tutorial Island
 // @author 2006Scape
-// @version 1.2.8
+// @version 1.2.9
 // @minApi 1.0.0
 // @desc Completes Tutorial Island (varp 281 stages 0..1000) automatically to Lumbridge.
 // @type script
@@ -558,8 +558,16 @@ int loop(ctx) {
             }
         }
         if (furnace != null) {
-            ctx.useItemOnObject(tin, furnace);
+            if (stuckCount >= 4 && stuckCount % 4 == 0) {
+                ctx.sendClientMessage("[TutDbg] pos=(" + px + "," + py + ") furnace=(" + furnace.id + "," + furnace.worldX + "," + furnace.worldY + ",d=" + furnace.getDistance() + ") tin=" + tin + " copper=" + copper);
+                ctx.useItemOnObject(copper, furnace);
+            } else {
+                ctx.useItemOnObject(tin, furnace);
+            }
             return 1600;
+        }
+        if (stuckCount >= 4 && stuckCount % 4 == 0) {
+            ctx.sendClientMessage("[TutDbg] furnace=null pos=(" + px + "," + py + ")");
         }
         ctx.walkToSmart(3080, 9495);
         return 1200;
