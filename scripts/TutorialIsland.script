@@ -1,6 +1,6 @@
 // @name Tutorial Island
 // @author 2006Scape
-// @version 1.2.3
+// @version 1.2.4
 // @minApi 1.0.0
 // @desc Completes Tutorial Island (varp 281 stages 0..1000) automatically to Lumbridge.
 // @type script
@@ -96,13 +96,36 @@ boolean talkNpc(ctx, String name) {
 }
 
 boolean useObjNear(ctx, String name, String action, int wx, int wy) {
+    if (wx > 0 && wy > 0) {
+        List objs = ctx.getSceneObjects(16);
+        if (objs != null) {
+            PluginContext.SceneObjectWrapper best = null;
+            int bestTargetDist = 999;
+            String nameLower = name.toLowerCase();
+            for (Object obj : objs) {
+                PluginContext.SceneObjectWrapper so = obj;
+                if (so == null || so.name == null) continue;
+                if (!so.name.toLowerCase().contains(nameLower)) continue;
+                int d = Math.abs(so.worldX - wx) + Math.abs(so.worldY - wy);
+                if (d <= 2 && d < bestTargetDist) {
+                    bestTargetDist = d;
+                    best = so;
+                }
+            }
+            if (best != null) {
+                if (best.getDistance() > 10) {
+                    ctx.walkToSmart(wx, wy);
+                    return true;
+                }
+                return ctx.interactObject(best, action);
+            }
+        }
+        ctx.walkToSmart(wx, wy);
+        return true;
+    }
     PluginContext.SceneObjectWrapper obj = ctx.findNearestObjectWithAction(action, name);
     if (obj != null && obj.getDistance() <= 14) {
         return ctx.interactObject(obj, action);
-    }
-    if (wx > 0 && wy > 0) {
-        ctx.walkToSmart(wx, wy);
-        return true;
     }
     return false;
 }
