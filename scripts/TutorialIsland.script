@@ -1,6 +1,6 @@
 // @name Tutorial Island
 // @author 2006Scape
-// @version 1.4.8
+// @version 1.4.9
 // @minApi 1.0.0
 // @desc Completes Tutorial Island (varp 281 stages 0..1000) automatically to Lumbridge.
 // @type script
@@ -22,8 +22,6 @@ int WIDGET_EMOTE_YES = 168;
 int WIDGET_COOK_1 = 13720; // hex 0x3598 -> server button 53152
 int SMITH_CONTAINER_ID = 1119;
 int ITEM_BRONZE_DAGGER = 1205;
-int[] TIN_ROCK_IDS = { 2094, 2095, 3043, 9716, 9714, 11958, 11957, 11959, 11933, 11934, 11935, 14903, 14902 };
-int[] COPPER_ROCK_IDS = { 3042, 2091, 2090, 9708, 9709, 9710, 11960, 14906, 14907 };
 
 void onConfigChanged(key, value) {
     if ("acceptDefaults".equals(key)) {
@@ -413,17 +411,19 @@ int loop(ctx) {
 
     // Stage 200: Walk to Quest Guide
     if (stage == 200) {
-        script.setStatus("Walking to Quest Guide");
-        if (py < 3125 && px < 3090) {
-            ctx.walkToSmart(3086, 3126);
-            return 1200;
+        PluginContext.NpcWrapper qg = ctx.findNearestNpc("Quest Guide");
+        if (qg != null && ctx.canReach(qg)) {
+            script.setStatus("Talking to Quest Guide");
+            ctx.interactNpc(qg, "Talk-to");
+            return 1000;
         }
+        script.setStatus("Walking to Quest Guide");
         if (py >= 3125) {
             useObjNear(ctx, "Door", "Open", 3086, 3126);
             return 1200;
         }
-        talkNpc(ctx, "Quest Guide");
-        return 1000;
+        ctx.walkToSmart(3086, 3126);
+        return 1200;
     }
 
     // Stage 210: Talk to Quest Guide to unlock Quest tab prompt
@@ -746,6 +746,9 @@ int loop(ctx) {
     // Stage 510: Use Bank booth
     if (stage == 510) {
         script.setStatus("Opening Bank");
+        if (talkNpc(ctx, "Banker")) {
+            return 1200;
+        }
         useObjNear(ctx, "Bank booth", "Use", 3122, 3124);
         return 1200;
     }
