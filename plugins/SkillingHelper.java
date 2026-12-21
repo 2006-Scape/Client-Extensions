@@ -1,7 +1,7 @@
 // @id skilling-helper
 // @name Skilling Helper
 // @type plugin
-// @version 1.0.2
+// @version 1.0.3
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc Highlights nearby Fishing, Mining, and Woodcutting spots with live XP/hr, gather counts, idle alerts, and full-inventory warnings.
@@ -16,7 +16,7 @@
 // @config fullInvAlert|Full Inventory Alert|bool|true
 // @config maxHighlights|Max Spot Highlights|int|6|1|16
 // @config maxDistance|Scan Distance (tiles)|int|8|4|16
-// @config panelPosition|Overlay Position|choice|Top Left|Top Left,Top Right,Bottom Left
+// @config panelPosition|Overlay Position|choice|Bottom Left|Top Left,Top Right,Bottom Left
 // @config highlightColor|Highlight Color|choice|Cyan|Cyan,Gold,Green
 
 String mode = "Auto";
@@ -28,7 +28,7 @@ int idleTicks = 4;
 boolean fullInvAlert = true;
 int maxHighlights = 6;
 int maxDistance = 8;
-String panelPosition = "Top Left";
+String panelPosition = "Bottom Left";
 String highlightColor = "Cyan";
 
 int SKILL_WOODCUTTING = 8;
