@@ -1,6 +1,6 @@
 // @name Tutorial Island
 // @author 2006Scape
-// @version 1.4.1
+// @version 1.4.2
 // @minApi 1.0.0
 // @desc Completes Tutorial Island (varp 281 stages 0..1000) automatically to Lumbridge.
 // @type script
@@ -768,13 +768,15 @@ int loop(ctx) {
 
     // Stage 550 / 600: Brother Brace (Chapel)
     if (stage == 550 || stage == 600) {
-        script.setStatus("Talking to Brother Brace");
-        if (px < 3125 || py > 3112) {
-            ctx.walkToSmart(3124, 3107);
-            return 1200;
+        PluginContext.NpcWrapper brace = ctx.findNearestNpc("Brother Brace");
+        if (brace != null && ctx.canReach(brace)) {
+            script.setStatus("Talking to Brother Brace");
+            ctx.interactNpc(brace, "Talk-to");
+            return 1000;
         }
-        talkNpc(ctx, "Brother Brace");
-        return 1000;
+        script.setStatus("Entering Chapel");
+        useObjNear(ctx, "door", "Open", 3129, 3107);
+        return 1200;
     }
 
     // Stage 560: Prayer tab
@@ -821,9 +823,20 @@ int loop(ctx) {
 
     // Stage 610 / 640 / 670: Magic Instructor
     if (stage == 610 || stage == 640 || stage == 670) {
-        script.setStatus("Talking to Magic Instructor");
-        talkNpc(ctx, "Magic Instructor");
-        return 1000;
+        PluginContext.NpcWrapper mage = ctx.findNearestNpc("Magic Instructor");
+        if (mage != null && ctx.canReach(mage)) {
+            script.setStatus("Talking to Magic Instructor");
+            ctx.interactNpc(mage, "Talk-to");
+            return 1000;
+        }
+        if (py >= 3103 && px >= 3120 && px <= 3128) {
+            script.setStatus("Leaving Chapel");
+            useObjNear(ctx, "Door", "Open", 3122, 3103);
+            return 1200;
+        }
+        script.setStatus("Walking to Magic Instructor");
+        ctx.walkToSmart(3141, 3088);
+        return 1200;
     }
 
     // Stage 620: Magic tab
