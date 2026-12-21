@@ -1,6 +1,6 @@
 // @name Tutorial Island
 // @author 2006Scape
-// @version 1.4.0
+// @version 1.4.1
 // @minApi 1.0.0
 // @desc Completes Tutorial Island (varp 281 stages 0..1000) automatically to Lumbridge.
 // @type script
@@ -699,28 +699,31 @@ int loop(ctx) {
             return 700;
         }
         if (ctx.isPlayerInCombat()) return 900;
-        PluginContext.NpcWrapper rat = ctx.findNearestNpc("Giant rat");
-        if (rat != null && ctx.canReach(rat)) {
-            ctx.interactNpc(rat, "Attack");
-            return 1600;
-        }
-        script.setStatus("Entering rat cage (ranged)");
-        PluginContext.SceneObjectWrapper gate = null;
-        List objs = ctx.getSceneObjects(16);
-        if (objs != null) {
-            for (Object obj : objs) {
-                PluginContext.SceneObjectWrapper so = obj;
-                if (so != null && (so.id == 3022 || so.id == 3021)) {
-                    gate = so;
-                    break;
+        PluginContext.NpcWrapper bestRat = null;
+        List npcs = ctx.getNpcs();
+        if (npcs != null) {
+            int bestD = 999;
+            for (Object obj : npcs) {
+                PluginContext.NpcWrapper npc = obj;
+                if (npc == null || npc.name == null) continue;
+                if (npc.name.toLowerCase().contains("giant rat") && npc.getDistance() <= 9 && ctx.hasLineOfSight(npc)) {
+                    if (npc.getDistance() < bestD) {
+                        bestD = npc.getDistance();
+                        bestRat = npc;
+                    }
                 }
             }
         }
-        if (gate != null && !(gate.getDistance() > 3 || px < 3111 && py < 9516)) {
-            ctx.interactObject(gate, "Open");
-            return 1200;
+        if (bestRat != null) {
+            ctx.interactNpc(bestRat, "Attack");
+            return 1600;
         }
-        ctx.walkToSmart(3111, 9518);
+        PluginContext.NpcWrapper rat = ctx.findNearestNpc("Giant rat");
+        if (rat != null && rat.getDistance() <= 8) {
+            ctx.interactNpc(rat, "Attack");
+            return 1600;
+        }
+        ctx.walkToSmart(3108, 9512);
         return 1200;
     }
 
