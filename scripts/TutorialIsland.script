@@ -1,6 +1,6 @@
 // @name Tutorial Island
 // @author 2006Scape
-// @version 1.4.5
+// @version 1.4.6
 // @minApi 1.0.0
 // @desc Completes Tutorial Island (varp 281 stages 0..1000) automatically to Lumbridge.
 // @type script
@@ -703,6 +703,11 @@ int loop(ctx) {
             return 700;
         }
         if (ctx.isPlayerInCombat()) return 900;
+        if (px < 3106 || py < 9511) {
+            script.setStatus("Moving to clear firing angle");
+            ctx.walkToSmart(3108, 9512);
+            return 1200;
+        }
         PluginContext.NpcWrapper bestRat = null;
         List npcs = ctx.getNpcs();
         if (npcs != null) {
@@ -710,7 +715,7 @@ int loop(ctx) {
             for (Object obj : npcs) {
                 PluginContext.NpcWrapper npc = obj;
                 if (npc == null || npc.name == null) continue;
-                if (npc.name.toLowerCase().contains("giant rat") && npc.getDistance() <= 9 && ctx.hasLineOfSight(npc)) {
+                if (npc.name.toLowerCase().contains("giant rat") && npc.getDistance() <= 9) {
                     if (npc.getDistance() < bestD) {
                         bestD = npc.getDistance();
                         bestRat = npc;
