@@ -1,6 +1,6 @@
 // @name Tutorial Island
 // @author 2006Scape
-// @version 1.2.1
+// @version 1.2.2
 // @minApi 1.0.0
 // @desc Completes Tutorial Island (varp 281 stages 0..1000) automatically to Lumbridge.
 // @type script
@@ -236,6 +236,12 @@ int loop(ctx) {
             ctx.useItemOnItem(tinder, logs);
             return 1400;
         }
+        PluginContext.GroundItemWrapper groundLogs = ctx.findNearestGroundItem("Logs");
+        if (groundLogs != null && groundLogs.getDistance() <= 10) {
+            script.setStatus("Picking up logs");
+            ctx.takeGroundItem(groundLogs);
+            return 1200;
+        }
         useObjNear(ctx, "Tree", "Chop down", 3100, 3095);
         return 1400;
     }
@@ -289,6 +295,11 @@ int loop(ctx) {
         if (tinder >= 0 && logs >= 0) {
             ctx.useItemOnItem(tinder, logs);
             return 1400;
+        }
+        PluginContext.GroundItemWrapper groundLogs = ctx.findNearestGroundItem("Logs");
+        if (groundLogs != null && groundLogs.getDistance() <= 10) {
+            ctx.takeGroundItem(groundLogs);
+            return 1200;
         }
         useObjNear(ctx, "Tree", "Chop down", 3100, 3095);
         return 1200;
