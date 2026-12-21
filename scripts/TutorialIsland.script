@@ -1,6 +1,6 @@
 // @name Tutorial Island
 // @author 2006Scape
-// @version 1.2.5
+// @version 1.2.6
 // @minApi 1.0.0
 // @desc Completes Tutorial Island (varp 281 stages 0..1000) automatically to Lumbridge.
 // @type script
@@ -470,15 +470,8 @@ int loop(ctx) {
             return 900;
         }
         waitPromptTicks = 0;
-        PluginContext.SceneObjectWrapper tin = ctx.findNearestObjectById(TIN_ROCK_IDS);
-        if (tin != null && tin.getDistance() <= 14) {
-            if (!ctx.interactObject(tin, "Prospect rock")) {
-                ctx.interactObject(tin, "Prospect");
-            }
-            return 1600;
-        }
-        ctx.walkToSmart(3076, 9504);
-        return 1200;
+        useObjNear(ctx, "Rocks", "Prospect", 3076, 9504);
+        return 1600;
     }
 
     // Stage 270: Prospect Copper
@@ -490,15 +483,8 @@ int loop(ctx) {
             return 900;
         }
         waitPromptTicks = 0;
-        PluginContext.SceneObjectWrapper copper = ctx.findNearestObjectById(COPPER_ROCK_IDS);
-        if (copper != null && copper.getDistance() <= 14) {
-            if (!ctx.interactObject(copper, "Prospect rock")) {
-                ctx.interactObject(copper, "Prospect");
-            }
-            return 1600;
-        }
-        ctx.walkToSmart(3086, 9501);
-        return 1200;
+        useObjNear(ctx, "Rocks", "Prospect", 3086, 9501);
+        return 1600;
     }
 
     // Stage 300 / 315: Mine Tin
@@ -514,13 +500,8 @@ int loop(ctx) {
             return 900;
         }
         waitPromptTicks = 0;
-        PluginContext.SceneObjectWrapper tin = ctx.findNearestObjectById(TIN_ROCK_IDS);
-        if (tin != null && tin.getDistance() <= 14) {
-            ctx.interactObject(tin, "Mine");
-            return 1400;
-        }
-        ctx.walkToSmart(3076, 9504);
-        return 1200;
+        useObjNear(ctx, "Rocks", "Mine", 3076, 9504);
+        return 1400;
     }
 
     // Stage 310: Mine Copper
@@ -536,13 +517,8 @@ int loop(ctx) {
             return 900;
         }
         waitPromptTicks = 0;
-        PluginContext.SceneObjectWrapper copper = ctx.findNearestObjectById(COPPER_ROCK_IDS);
-        if (copper != null && copper.getDistance() <= 14) {
-            ctx.interactObject(copper, "Mine");
-            return 1400;
-        }
-        ctx.walkToSmart(3086, 9501);
-        return 1200;
+        useObjNear(ctx, "Rocks", "Mine", 3086, 9501);
+        return 1400;
     }
 
     // Stage 320: Smelt bronze bar
