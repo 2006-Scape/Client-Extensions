@@ -1,0 +1,475 @@
+// @id skilling-helper
+// @name Skilling Helper
+// @type plugin
+// @version 1.0.0
+// @minApi 1.0.0
+// @author 2006Scape
+// @desc Highlights nearby Fishing, Mining, and Woodcutting spots with live XP/hr, gather counts, idle alerts, and full-inventory warnings.
+// @defaultEnabled false
+// @command skill, skilling
+// @config mode|Skill Mode|choice|Auto|Auto,Woodcutting,Mining,Fishing
+// @config showWorldHighlights|Highlight Resource Spots|bool|true
+// @config showMinimapDots|Show Minimap Dots|bool|true
+// @config showOverlay|Show Stats Overlay|bool|true
+// @config idleAlert|Idle Alert (chat)|bool|true
+// @config idleTicks|Idle Alert Delay (ticks)|int|4|1|20
+// @config fullInvAlert|Full Inventory Alert|bool|true
+// @config maxHighlights|Max Spot Highlights|int|6|1|16
+// @config maxDistance|Scan Distance (tiles)|int|14|4|24
+// @config panelPosition|Overlay Position|choice|Top Left|Top Left,Top Right,Bottom Left
+// @config highlightColor|Highlight Color|choice|Cyan|Cyan,Gold,Green
+
+String mode = "Auto";
+boolean showWorldHighlights = true;
+boolean showMinimapDots = true;
+boolean showOverlay = true;
+boolean idleAlert = true;
+int idleTicks = 4;
+boolean fullInvAlert = true;
+int maxHighlights = 6;
+int maxDistance = 14;
+String panelPosition = "Top Left";
+String highlightColor = "Cyan";
+
+int SKILL_WOODCUTTING = 8;
+int SKILL_FISHING = 10;
+int SKILL_MINING = 14;
+
+String detectedSkill = "";
+boolean wasWorking = false;
+boolean idleAlertSent = false;
+boolean fullInvAlertSent = false;
+int idleCounter = 0;
+
+int startXpWc = -1;
+int startXpFish = -1;
+int startXpMine = -1;
+long sessionStartMs = 0L;
+
+int gatheredWc = 0;
+int gatheredFish = 0;
+int gatheredMine = 0;
+
+int scanTickCounter = 0;
+int cachedRgb = 0x00E5FF;
+List cachedSpots = null;
+Object cachedPanelRows = null;
+
+boolean toBool(Object val) {
+    return val != null && "true".equalsIgnoreCase(val + "");
+}
+
+int toInt(Object val, int fallback) {
+    return val == null ? fallback : val.intValue();
+}
+
+int getHighlightRgb() {
+    if ("Gold".equals(highlightColor)) return 0xFFD700;
+    if ("Green".equals(highlightColor)) return 0x55FF55;
+    return 0x00E5FF;
+}
+
+void resetSession(PluginContext c) {
+    gatheredWc = 0;
+    gatheredFish = 0;
+    gatheredMine = 0;
+    sessionStartMs = System.currentTimeMillis();
+    idleCounter = 0;
+    idleAlertSent = false;
+    fullInvAlertSent = false;
+    if (c != null && c.isLoggedIn()) {
+        startXpWc = c.getSkillXp(SKILL_WOODCUTTING);
+        startXpFish = c.getSkillXp(SKILL_FISHING);
+        startXpMine = c.getSkillXp(SKILL_MINING);
+    } else {
+        startXpWc = -1;
+        startXpFish = -1;
+        startXpMine = -1;
+    }
+    cachedPanelRows = null;
+}
+
+void onStart(PluginContext c) {
+    ctx = c;
+    cachedRgb = getHighlightRgb();
+    resetSession(c);
+}
+
+void onStop(PluginContext c) {
+    cachedSpots = null;
+    cachedPanelRows = null;
+}
+
+void onLogout() {
+    wasWorking = false;
+    idleAlertSent = false;
+    fullInvAlertSent = false;
+    idleCounter = 0;
+    cachedSpots = null;
+    cachedPanelRows = null;
+}
+
+void onConfigChanged(String key, Object value) {
+    if ("mode".equals(key)) {
+        mode = value == null ? "Auto" : value + "";
+    } else if ("showWorldHighlights".equals(key)) {
+        showWorldHighlights = toBool(value);
+    } else if ("showMinimapDots".equals(key)) {
+        showMinimapDots = toBool(value);
+    } else if ("showOverlay".equals(key)) {
+        showOverlay = toBool(value);
+    } else if ("idleAlert".equals(key)) {
+        idleAlert = toBool(value);
+    } else if ("idleTicks".equals(key)) {
+        idleTicks = Math.max(1, Math.min(20, toInt(value, 4)));
+    } else if ("fullInvAlert".equals(key)) {
+        fullInvAlert = toBool(value);
+    } else if ("maxHighlights".equals(key)) {
+        maxHighlights = Math.max(1, Math.min(16, toInt(value, 6)));
+    } else if ("maxDistance".equals(key)) {
+        maxDistance = Math.max(4, Math.min(24, toInt(value, 14)));
+    } else if ("panelPosition".equals(key)) {
+        panelPosition = value == null ? "Top Left" : value + "";
+    } else if ("highlightColor".equals(key)) {
+        highlightColor = value == null ? "Cyan" : value + "";
+        cachedRgb = getHighlightRgb();
+    }
+    scanTickCounter = 0;
+}
+
+String getActiveSkill() {
+    if (!"Auto".equals(mode)) {
+        return mode;
+    }
+    return detectedSkill;
+}
+
+boolean isWoodcuttingObject(String nameLower) {
+    if (nameLower.isEmpty() || nameLower.contains("stump")) return false;
+    return nameLower.contains("tree")
+            || nameLower.contains("oak")
+            || nameLower.contains("willow")
+            || nameLower.contains("maple")
+            || nameLower.contains("yew")
+            || nameLower.contains("magic");
+}
+
+boolean isMiningObject(String nameLower) {
+    if (nameLower.isEmpty()) return false;
+    return nameLower.contains("rocks")
+            || nameLower.contains("ore")
+            || nameLower.contains("copper")
+            || nameLower.contains("tin")
+            || nameLower.contains("iron")
+            || nameLower.contains("coal")
+            || nameLower.contains("mithril")
+            || nameLower.contains("adamant")
+            || nameLower.contains("runite")
+            || nameLower.contains("gold")
+            || nameLower.contains("silver")
+            || nameLower.contains("clay");
+}
+
+void onChatMessage(int type, String sender, String message) {
+    if (message == null) return;
+    String m = message.toLowerCase();
+    if (m.contains("you get some ") && m.contains("logs")) {
+        gatheredWc++;
+        detectedSkill = "Woodcutting";
+        wasWorking = true;
+        idleCounter = 0;
+        idleAlertSent = false;
+    } else if (m.contains("you swing your axe")) {
+        detectedSkill = "Woodcutting";
+        wasWorking = true;
+        idleCounter = 0;
+        idleAlertSent = false;
+    } else if (m.contains("you manage to mine") || m.contains("you get some ") && m.contains("ore")) {
+        gatheredMine++;
+        detectedSkill = "Mining";
+        wasWorking = true;
+        idleCounter = 0;
+        idleAlertSent = false;
+    } else if (m.contains("you swing your pick")) {
+        detectedSkill = "Mining";
+        wasWorking = true;
+        idleCounter = 0;
+        idleAlertSent = false;
+    } else if (m.contains("you catch a ") || m.contains("you catch some ")) {
+        gatheredFish++;
+        detectedSkill = "Fishing";
+        wasWorking = true;
+        idleCounter = 0;
+        idleAlertSent = false;
+    } else if (m.contains("you cast out") || m.contains("you attempt to catch")) {
+        detectedSkill = "Fishing";
+        wasWorking = true;
+        idleCounter = 0;
+        idleAlertSent = false;
+    }
+}
+
+void onAnimationChanged(PluginContext c, int animId) {
+    if (animId > 0) {
+        idleCounter = 0;
+        idleAlertSent = false;
+    }
+}
+
+String formatRate(int count, long elapsedMs) {
+    if (count <= 0 || elapsedMs < 5000L) return "0/hr";
+    long perHr = ((long) count * 3600000L) / elapsedMs;
+    if (perHr >= 1000000L) {
+        long tenths = perHr / 100000L;
+        return (tenths / 10L) + "." + (tenths % 10L) + "m/hr";
+    }
+    if (perHr >= 10000L) {
+        return (perHr / 1000L) + "k/hr";
+    }
+    return perHr + "/hr";
+}
+
+void sortSpotsByDist(List spots) {
+    int n = spots.size();
+    for (int i = 1; i < n; i++) {
+        Map key = spots[i];
+        int keyDist = key["dist"].intValue();
+        int j = i - 1;
+        while (j >= 0 && spots[j]["dist"].intValue() > keyDist) {
+            spots[j + 1] = spots[j];
+            j--;
+        }
+        spots[j + 1] = key;
+    }
+}
+
+void rebuildSpots(PluginContext c, String skill) {
+    if ((!showWorldHighlights && !showMinimapDots) || skill.isEmpty()) {
+        cachedSpots = null;
+        return;
+    }
+    List found = new ArrayList();
+    if ("Fishing".equals(skill)) {
+        List npcs = c.getNpcs();
+        if (npcs != null) {
+            for (Object obj : npcs) {
+                PluginContext.NpcWrapper npc = obj;
+                if (npc == null || npc.name == null) continue;
+                if (npc.getDistance() > maxDistance) continue;
+                String nl = npc.name.toLowerCase();
+                if (nl.contains("fishing spot")) {
+                    Map m = new HashMap();
+                    m["x"] = npc.worldX;
+                    m["y"] = npc.worldY;
+                    m["dist"] = npc.getDistance();
+                    m["label"] = npc.name;
+                    found.add(m);
+                }
+            }
+        }
+    } else {
+        List objs = c.getSceneObjects(maxDistance);
+        if (objs != null) {
+            boolean wantWc = "Woodcutting".equals(skill);
+            for (Object obj : objs) {
+                PluginContext.SceneObjectWrapper so = obj;
+                if (so == null || so.name == null) continue;
+                if (so.getDistance() > maxDistance) continue;
+                String nl = so.name.toLowerCase();
+                boolean match = wantWc ? isWoodcuttingObject(nl) : isMiningObject(nl);
+                if (match) {
+                    Map m = new HashMap();
+                    m["x"] = so.worldX;
+                    m["y"] = so.worldY;
+                    m["dist"] = so.getDistance();
+                    m["label"] = so.name;
+                    found.add(m);
+                }
+            }
+        }
+    }
+    if (found.size() > 1) {
+        sortSpotsByDist(found);
+    }
+    if (found.size() > maxHighlights) {
+        List trimmed = new ArrayList();
+        for (int i = 0; i < maxHighlights; i++) {
+            trimmed.add(found[i]);
+        }
+        found = trimmed;
+    }
+    cachedSpots = found;
+}
+
+void rebuildPanelRows(PluginContext c, String skill) {
+    if (!showOverlay || skill.isEmpty()) {
+        cachedPanelRows = null;
+        return;
+    }
+    int curXp = 0;
+    int startXp = 0;
+    int gathered = 0;
+    String noun = "Caught";
+    if ("Woodcutting".equals(skill)) {
+        curXp = c.getSkillXp(SKILL_WOODCUTTING);
+        if (startXpWc < 0) startXpWc = curXp;
+        startXp = startXpWc;
+        gathered = gatheredWc;
+        noun = "Logs";
+    } else if ("Mining".equals(skill)) {
+        curXp = c.getSkillXp(SKILL_MINING);
+        if (startXpMine < 0) startXpMine = curXp;
+        startXp = startXpMine;
+        gathered = gatheredMine;
+        noun = "Ores";
+    } else {
+        curXp = c.getSkillXp(SKILL_FISHING);
+        if (startXpFish < 0) startXpFish = curXp;
+        startXp = startXpFish;
+        gathered = gatheredFish;
+        noun = "Fish";
+    }
+
+    long elapsed = Math.max(1L, System.currentTimeMillis() - sessionStartMs);
+    int xpGained = Math.max(0, curXp - startXp);
+    int invCount = c.getInventoryCount();
+    boolean invFull = c.isInventoryFull();
+
+    String status = invFull ? "INV FULL" : (c.isPlayerIdle() ? "Idle" : "Active");
+    int statusCol = invFull ? 0xFF4444 : (c.isPlayerIdle() ? 0xFFCC44 : 0x55FF55);
+
+    List rows = c.createList();
+    Map header = c.createMap();
+    header.put("text", skill);
+    header.put("color", cachedRgb);
+    header.put("bold", true);
+    header.put("rightText", status);
+    header.put("rightColor", statusCol);
+    header.put("rightReserve", 60);
+    rows.add(header);
+
+    rows.add(noun + ": " + gathered + " (" + formatRate(gathered, elapsed) + ")");
+    rows.add("XP: +" + xpGained + " (" + formatRate(xpGained, elapsed) + ")");
+
+    Map invRow = c.createMap();
+    invRow.put("text", "Inventory: " + invCount + "/28");
+    invRow.put("color", invFull ? 0xFF4444 : 0xD0D0D0);
+    rows.add(invRow);
+
+    cachedPanelRows = rows;
+}
+
+void onGameTick(PluginContext c) {
+    if (c == null || !c.isLoggedIn()) {
+        cachedSpots = null;
+        cachedPanelRows = null;
+        return;
+    }
+
+    if (sessionStartMs == 0L) {
+        resetSession(c);
+    }
+    if (startXpWc < 0) startXpWc = c.getSkillXp(SKILL_WOODCUTTING);
+    if (startXpFish < 0) startXpFish = c.getSkillXp(SKILL_FISHING);
+    if (startXpMine < 0) startXpMine = c.getSkillXp(SKILL_MINING);
+
+    String skill = getActiveSkill();
+
+    if (c.isInventoryFull()) {
+        if (fullInvAlert && !fullInvAlertSent && !skill.isEmpty()) {
+            fullInvAlertSent = true;
+            c.sendClientMessage("[Skilling] Your inventory is full!");
+        }
+    } else {
+        fullInvAlertSent = false;
+    }
+
+    if (!skill.isEmpty() && wasWorking) {
+        if (c.isPlayerIdle()) {
+            idleCounter++;
+            if (idleAlert && !idleAlertSent && idleCounter >= idleTicks) {
+                idleAlertSent = true;
+                c.sendClientMessage("[Skilling] You are now idle (" + skill + ").");
+            }
+        } else {
+            idleCounter = 0;
+            idleAlertSent = false;
+        }
+    }
+
+    scanTickCounter++;
+    if (cachedSpots == null || scanTickCounter >= 2) {
+        scanTickCounter = 0;
+        rebuildSpots(c, skill);
+    }
+    rebuildPanelRows(c, skill);
+}
+
+void onRenderOverlay(PluginContext c, PluginGraphics g) {
+    if (c == null || g == null || !c.isLoggedIn()) return;
+    String skill = getActiveSkill();
+    if (skill.isEmpty()) return;
+
+    if (showWorldHighlights && cachedSpots != null) {
+        for (Object obj : cachedSpots) {
+            Map m = obj;
+            if (m == null || m["x"] == null || m["y"] == null) continue;
+            g.drawTileOverlay(m["x"].intValue(), m["y"].intValue(), cachedRgb, m["label"] + "");
+        }
+    }
+
+    if (showOverlay && cachedPanelRows != null) {
+        g.drawOverlayPanel(panelPosition, 200, "Skilling Helper", cachedPanelRows);
+    }
+}
+
+void onRenderMinimap(PluginContext c, PluginGraphics g) {
+    if (!showMinimapDots || c == null || g == null || !c.isLoggedIn()) return;
+    if (cachedSpots == null || cachedSpots.isEmpty()) return;
+    for (Object obj : cachedSpots) {
+        Map m = obj;
+        if (m == null || m["x"] == null || m["y"] == null) continue;
+        g.drawMinimapDot(m["x"].intValue(), m["y"].intValue(), cachedRgb);
+    }
+}
+
+boolean onCommand(String command, String args) {
+    if (!"skill".equalsIgnoreCase(command) && !"skilling".equalsIgnoreCase(command)) {
+        return false;
+    }
+    String arg = args == null ? "" : args.trim().toLowerCase();
+    if ("reset".equals(arg)) {
+        resetSession(ctx);
+        if (ctx != null) ctx.sendClientMessage("[Skilling] Session stats reset.");
+        return true;
+    }
+    if ("wc".equals(arg) || "woodcutting".equals(arg)) {
+        mode = "Woodcutting";
+        scanTickCounter = 0;
+        if (ctx != null) ctx.sendClientMessage("[Skilling] Mode: Woodcutting");
+        return true;
+    }
+    if ("mine".equals(arg) || "mining".equals(arg)) {
+        mode = "Mining";
+        scanTickCounter = 0;
+        if (ctx != null) ctx.sendClientMessage("[Skilling] Mode: Mining");
+        return true;
+    }
+    if ("fish".equals(arg) || "fishing".equals(arg)) {
+        mode = "Fishing";
+        scanTickCounter = 0;
+        if (ctx != null) ctx.sendClientMessage("[Skilling] Mode: Fishing");
+        return true;
+    }
+    if ("auto".equals(arg)) {
+        mode = "Auto";
+        scanTickCounter = 0;
+        if (ctx != null) ctx.sendClientMessage("[Skilling] Mode: Auto");
+        return true;
+    }
+    showOverlay = !showOverlay;
+    if (ctx != null) {
+        ctx.sendClientMessage("[Skilling] Overlay: " + (showOverlay ? "ON" : "OFF") + " (use ::skill wc|mining|fish|auto|reset)");
+    }
+    return true;
+}

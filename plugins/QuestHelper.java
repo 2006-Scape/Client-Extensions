@@ -1,16 +1,19 @@
+// @id quest-helper
 // @name Quest Helper
 // @type plugin
-// @version 1.3.5
+// @version 1.8.0
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.
 // @command qh, questhelper
-// @config selectedQuest|Active Quest|choice|Auto (In Progress)|Auto (In Progress),Cook's Assistant,Sheep Shearer,Restless Ghost,Romeo & Juliet,Rune Mysteries,Doric's Quest,Imp Catcher,Witch's Potion,Vampyre Slayer,Pirate's Treasure,Black Knights' Fortress,The Knight's Sword,Shield of Arrav,Gertrude's Cat,Druidic Ritual,Lost City
+// @config selectedQuest|Active Quest|choice|Auto (In Progress)|Auto (In Progress),Cook's Assistant,Sheep Shearer,Restless Ghost,Rune Mysteries,Doric's Quest,Imp Catcher,Witch's Potion,Vampyre Slayer,Pirate's Treasure,Black Knights' Fortress,The Knight's Sword,Shield of Arrav,Gertrude's Cat,Druidic Ritual,Lost City
 // @config showWorldMarkers|3D World Markers & Path|bool|true
 // @config showNpcHighlight|Highlight Target NPC|bool|true
 // @config showObjectHighlight|Highlight Target Object|bool|true
 // @config showItemChecklist|Show Item Checklist|bool|true
 // @config showDialogueHints|Show Dialogue Hints|bool|true
+// @config highlightQuestTab|Highlight Quest Tab|bool|true
+// @config jumpOnQuestTabTap|Jump On Quest Tab Tap|bool|true
 // @config panelPosition|Overlay Position|choice|Top Left|Top Left,Top Right,Bottom Left
 // @config highlightColor|Highlight Color|choice|Cyan|Cyan,Gold,Green
 
@@ -20,6 +23,8 @@ boolean showNpcHighlight = true;
 boolean showObjectHighlight = true;
 boolean showItemChecklist = true;
 boolean showDialogueHints = true;
+boolean highlightQuestTab = true;
+boolean jumpOnQuestTabTap = true;
 String panelPosition = "Top Left";
 String highlightColor = "Cyan";
 boolean chatCommands = true;
@@ -81,6 +86,19 @@ int cachedReqCol4 = 0xFF6666;
 Object cachedPanelRows = null;
 int tickCounter = 0;
 boolean forceRefresh = true;
+int cachedCompletedQuests = 0;
+int[] ENABLED_QUEST_IDS = { 7333, 7344, 7337, 7335, 7336, 7340, 7348, 7347, 7341, 7332, 7346, 7345, 7360, 7355, 7367 };
+String[] ENABLED_QUEST_NAMES = { "Cook's Assistant", "Sheep Shearer", "Restless Ghost", "Rune Mysteries", "Doric's Quest", "Imp Catcher", "Witch's Potion", "Vampyre Slayer", "Pirate's Treasure", "Black Knights' Fortress", "The Knight's Sword", "Shield of Arrav", "Gertrude's Cat", "Druidic Ritual", "Lost City" };
+
+int countCompletedQuests(PluginContext ctx) {
+    int done = 0;
+    for (int i = 0; i < ENABLED_QUEST_IDS.length; i++) {
+        if (getQuestState(ctx, ENABLED_QUEST_IDS[i]) == 2) {
+            done++;
+        }
+    }
+    return done;
+}
 
 void onStart(PluginContext ctx) {
     overlayVisible = true;
@@ -120,6 +138,10 @@ void onConfigChanged(String key, Object value) {
         showItemChecklist = toBool(value);
     } else if ("showDialogueHints".equals(key)) {
         showDialogueHints = toBool(value);
+    } else if ("highlightQuestTab".equals(key)) {
+        highlightQuestTab = toBool(value);
+    } else if ("jumpOnQuestTabTap".equals(key)) {
+        jumpOnQuestTabTap = toBool(value);
     } else if ("panelPosition".equals(key)) {
         panelPosition = value + "";
     } else if ("highlightColor".equals(key)) {
@@ -159,6 +181,19 @@ boolean onCommand(PluginContext ctx, String cmd, String[] args) {
                 lastPathTargetX = -1;
                 updateQuestStep(ctx);
                 ctx.sendClientMessage("Quest Helper set to Auto.");
+                return true;
+            }
+            if ("list".equalsIgnoreCase(arg)) {
+                int done = 0;
+                ctx.sendClientMessage("Enabled Quests (15):");
+                for (int i = 0; i < ENABLED_QUEST_IDS.length; i++) {
+                    int st = getQuestState(ctx, ENABLED_QUEST_IDS[i]);
+                    String tag = "[ ] ";
+                    if (st == 2) { tag = "[Done] "; done++; }
+                    else if (st == 1) { tag = "[Active] "; }
+                    ctx.sendClientMessage("  " + tag + ENABLED_QUEST_NAMES[i]);
+                }
+                ctx.sendClientMessage("Progress: " + done + "/" + ENABLED_QUEST_IDS.length + " complete.");
                 return true;
             }
             if (!arg.isEmpty()) {
@@ -274,6 +309,7 @@ void updateCachedMarkers(PluginContext ctx) {
     }
 
     java.util.List rows = ctx.createList();
+    cachedCompletedQuests = countCompletedQuests(ctx);
     java.util.Map header = ctx.createMap();
     header.put("text", curQuestName);
     header.put("color", 0xFFD700);
@@ -287,6 +323,24 @@ void updateCachedMarkers(PluginContext ctx) {
     if (!curStepLine1.isEmpty()) { rows.add(curStepLine1); }
     if (!curStepLine2.isEmpty()) { rows.add(curStepLine2); }
     if (!curStepLine3.isEmpty()) { rows.add(curStepLine3); }
+
+    if ("Not Started".equals(curStatusText)) {
+        String reqLine = getQuestPrereqLine(curQuestName);
+        String rewLine = getQuestRewardLine(curQuestName);
+        if (!reqLine.isEmpty()) {
+            java.util.Map pRow = ctx.createMap();
+            pRow.put("gap", 2);
+            pRow.put("text", "Req: " + reqLine);
+            pRow.put("color", 0xCCCCCC);
+            rows.add(pRow);
+        }
+        if (!rewLine.isEmpty()) {
+            java.util.Map rRow = ctx.createMap();
+            rRow.put("text", "Reward: " + rewLine);
+            rRow.put("color", 0xFFD700);
+            rows.add(rRow);
+        }
+    }
 
     if (showDialogueHints && !curDialogueHint.isEmpty()) {
         java.util.Map dlg = ctx.createMap();
@@ -418,7 +472,6 @@ String matchQuestName(String query) {
     if (q.contains("cook")) { return "Cook's Assistant"; }
     if (q.contains("sheep")) { return "Sheep Shearer"; }
     if (q.contains("ghost")) { return "Restless Ghost"; }
-    if (q.contains("romeo") || q.contains("juliet")) { return "Romeo & Juliet"; }
     if (q.contains("rune")) { return "Rune Mysteries"; }
     if (q.contains("doric")) { return "Doric's Quest"; }
     if (q.contains("imp")) { return "Imp Catcher"; }
@@ -441,7 +494,6 @@ String resolveActiveQuest(PluginContext ctx) {
     if (getQuestState(ctx, 7333) == 1) { return "Cook's Assistant"; }
     if (getQuestState(ctx, 7344) == 1) { return "Sheep Shearer"; }
     if (getQuestState(ctx, 7337) == 1) { return "Restless Ghost"; }
-    if (getQuestState(ctx, 7343) == 1) { return "Romeo & Juliet"; }
     if (getQuestState(ctx, 7335) == 1) { return "Rune Mysteries"; }
     if (getQuestState(ctx, 7336) == 1) { return "Doric's Quest"; }
     if (getQuestState(ctx, 7340) == 1) { return "Imp Catcher"; }
@@ -462,7 +514,6 @@ String resolveActiveQuest(PluginContext ctx) {
     if (getQuestState(ctx, 7336) == 0) { return "Doric's Quest"; }
     if (getQuestState(ctx, 7340) == 0) { return "Imp Catcher"; }
     if (getQuestState(ctx, 7348) == 0) { return "Witch's Potion"; }
-    if (getQuestState(ctx, 7343) == 0) { return "Romeo & Juliet"; }
     if (getQuestState(ctx, 7347) == 0) { return "Vampyre Slayer"; }
     if (getQuestState(ctx, 7341) == 0) { return "Pirate's Treasure"; }
     if (getQuestState(ctx, 7332) == 0) { return "Black Knights' Fortress"; }
@@ -544,8 +595,6 @@ void updateQuestStep(PluginContext ctx) {
         resolveSheepShearer(ctx);
     } else if ("Restless Ghost".equals(curQuestName)) {
         resolveRestlessGhost(ctx);
-    } else if ("Romeo & Juliet".equals(curQuestName)) {
-        resolveRomeoJuliet(ctx);
     } else if ("Rune Mysteries".equals(curQuestName)) {
         resolveRuneMysteries(ctx);
     } else if ("Doric's Quest".equals(curQuestName)) {
@@ -716,69 +765,6 @@ void resolveRestlessGhost(PluginContext ctx) {
         setSteps("Talk to Father Urhney in Lumbridge", "Swamp shack for Ghostspeak amulet.", "");
         curDialogueHint = "[2] Father Aereck sent me.";
         setTarget("Father Urhney", "", "", "Get Amulet", 3147, 3175, 0);
-    }
-}
-
-void resolveRomeoJuliet(PluginContext ctx) {
-    int varp = ctx.getVarp(144);
-    int st = resolveStateWithVarp(ctx, 7343, varp, 100);
-    setStatusFromState(st);
-    boolean hasMsg = ctx.hasInventoryItem(755);
-    boolean hasBerries = ctx.hasInventoryItem(753);
-    boolean hasPotion = ctx.hasInventoryItem(756);
-    addReqItem("Cadava berries", hasBerries);
-    addReqItem("Message", hasMsg);
-    addReqItem("Cadava potion", hasPotion);
-
-    if (st == 2) {
-        setSteps("Quest complete!", "Romeo & Juliet is finished.", "");
-        return;
-    }
-    int plane = ctx.getPlane();
-    if (st == 0) {
-        setSteps("Talk to Romeo in Varrock Square", "to start the quest.", "");
-        curDialogueHint = "[1] Yes, I'll help you.";
-        setTarget("Romeo", "", "", "Start Quest", 3211, 3422, 0);
-        return;
-    }
-    if (varp == 60) {
-        if (plane > 0) {
-            setSteps("Climb down the stairs", "(3156,3435) and return to", "Romeo in Varrock Square.");
-            setTarget("", "Staircase", "", "Go Downstairs", 3156, 3435, plane);
-        } else {
-            setSteps("Return to Romeo in Varrock", "Square to complete the quest.", "");
-            setTarget("Romeo", "", "", "Finish Quest", 3211, 3422, 0);
-        }
-    } else if (varp == 50 || hasPotion) {
-        if (plane == 0) {
-            setSteps("Climb the stairs in Juliet's", "house west of Varrock (3156,3435)", "to give Juliet the potion.");
-            setTarget("", "Staircase", "", "Go Upstairs", 3156, 3435, 0);
-        } else {
-            setSteps("Give Cadava potion to Juliet", "upstairs west of Varrock.", "");
-            setTarget("Juliet", "", "", "Give Potion", 3158, 3426, 1);
-        }
-    } else if (varp == 40 || varp == 45) {
-        setSteps("Pick Cadava berries SE of", "Varrock and bring them to the", "Apothecary (3195,3403).");
-        setTarget("Apothecary", "", "", "Make Potion", 3195, 3403, 0);
-    } else if (varp == 30) {
-        setSteps("Talk to Father Lawrence in", "NE Varrock church (3254,3483).", "");
-        setTarget("Father Lawrence", "", "", "Father Lawrence", 3254, 3483, 0);
-    } else if (varp == 20 || hasMsg) {
-        if (plane > 0) {
-            setSteps("Climb down the stairs", "(3156,3435) and deliver", "Juliet's Message to Romeo.");
-            setTarget("", "Staircase", "", "Go Downstairs", 3156, 3435, plane);
-        } else {
-            setSteps("Deliver Juliet's Message to", "Romeo in Varrock Square.", "");
-            setTarget("Romeo", "", "", "Deliver Message", 3211, 3422, 0);
-        }
-    } else {
-        if (plane == 0) {
-            setSteps("Climb the stairs in Juliet's", "house west of Varrock (3156,3435)", "to talk to Juliet.");
-            setTarget("", "Staircase", "", "Go Upstairs", 3156, 3435, 0);
-        } else {
-            setSteps("Talk to Juliet upstairs west", "of Varrock (3158,3426,1).", "");
-            setTarget("Juliet", "", "", "Talk to Juliet", 3158, 3426, 1);
-        }
     }
 }
 
@@ -1317,6 +1303,44 @@ void resolveLostCity(PluginContext ctx) {
     }
 }
 
+String getQuestPrereqLine(String name) {
+    if ("Cook's Assistant".equals(name)) { return "None"; }
+    if ("Sheep Shearer".equals(name)) { return "None (Shears)"; }
+    if ("Restless Ghost".equals(name)) { return "None"; }
+    if ("Rune Mysteries".equals(name)) { return "None"; }
+    if ("Doric's Quest".equals(name)) { return "15 Mining (or buy ores)"; }
+    if ("Imp Catcher".equals(name)) { return "None (4 beads)"; }
+    if ("Witch's Potion".equals(name)) { return "None"; }
+    if ("Vampyre Slayer".equals(name)) { return "Combat gear (Lvl 34 vamp)"; }
+    if ("Pirate's Treasure".equals(name)) { return "60+ gp, Spade"; }
+    if ("Black Knights' Fortress".equals(name)) { return "12 QP, Iron chain, Bronze med"; }
+    if ("The Knight's Sword".equals(name)) { return "10 Mining, Redberry pie"; }
+    if ("Shield of Arrav".equals(name)) { return "Partner (other gang)"; }
+    if ("Gertrude's Cat".equals(name)) { return "100+ gp, Milk, Sardine"; }
+    if ("Druidic Ritual".equals(name)) { return "4 raw meats"; }
+    if ("Lost City".equals(name)) { return "31 Craft, 36 WC"; }
+    return "";
+}
+
+String getQuestRewardLine(String name) {
+    if ("Cook's Assistant".equals(name)) { return "1 QP, 300 Cooking XP"; }
+    if ("Sheep Shearer".equals(name)) { return "1 QP, 150 Crafting XP, 60gp"; }
+    if ("Restless Ghost".equals(name)) { return "1 QP, 1,125 Prayer XP"; }
+    if ("Rune Mysteries".equals(name)) { return "1 QP, Rune Essence access"; }
+    if ("Doric's Quest".equals(name)) { return "1 QP, 1,300 Mining XP, 180gp"; }
+    if ("Imp Catcher".equals(name)) { return "1 QP, 875 Magic XP, Amulet"; }
+    if ("Witch's Potion".equals(name)) { return "1 QP, 325 Magic XP"; }
+    if ("Vampyre Slayer".equals(name)) { return "3 QP, 4,825 Attack XP"; }
+    if ("Pirate's Treasure".equals(name)) { return "2 QP, 450gp, Gold ring/Emerald"; }
+    if ("Black Knights' Fortress".equals(name)) { return "3 QP, 2,500gp"; }
+    if ("The Knight's Sword".equals(name)) { return "1 QP, 12,725 Smithing XP"; }
+    if ("Shield of Arrav".equals(name)) { return "1 QP, 600gp"; }
+    if ("Gertrude's Cat".equals(name)) { return "1 QP, 1,525 Cooking XP, Kitten"; }
+    if ("Druidic Ritual".equals(name)) { return "4 QP, 250 Herblore XP"; }
+    if ("Lost City".equals(name)) { return "3 QP, Zanaris & Dragon weapons"; }
+    return "";
+}
+
 int getHighlightRgb() {
     if ("Gold".equals(highlightColor)) {
         return 0xFFD700;
@@ -1397,6 +1421,93 @@ void onRenderOverlay(PluginContext ctx, PluginGraphics g) {
 
     // 2. Quest Helper Overlay Panel (rendered in compiled Java)
     if (cachedPanelRows != null) {
-        g.drawOverlayPanel(panelPosition, 225, "Quest Helper", cachedPanelRows);
+        g.drawOverlayPanel(panelPosition, 225, "Quest Helper (" + cachedCompletedQuests + "/15)", cachedPanelRows);
     }
+}
+
+void onRenderMinimap(PluginContext ctx, PluginGraphics g) {
+    if (ctx == null || g == null || !ctx.isLoggedIn() || !overlayVisible || !showWorldMarkers) {
+        return;
+    }
+    int rgb = cachedRgb;
+    if (showNpcHighlight && cachedNpcX >= 0) {
+        g.drawMinimapDot(cachedNpcX, cachedNpcY, rgb);
+    } else if (showObjectHighlight && cachedObjX >= 0) {
+        g.drawMinimapDot(cachedObjX, cachedObjY, rgb);
+    } else if (showObjectHighlight && cachedGiX >= 0) {
+        g.drawMinimapDot(cachedGiX, cachedGiY, rgb);
+    } else if (curTargetX > 0 && curTargetY > 0) {
+        g.drawMinimapDot(curTargetX, curTargetY, rgb);
+    }
+}
+
+void onRenderChatArea(PluginContext ctx, PluginGraphics g) {
+    if (ctx == null || g == null || !ctx.isLoggedIn() || !overlayVisible || !showDialogueHints) {
+        return;
+    }
+    if (curDialogueHint == null || curDialogueHint.isEmpty() || !ctx.isDialogueOpen()) {
+        return;
+    }
+    List opts = ctx.getDialogueOptionBounds();
+    if (opts == null || opts.isEmpty()) {
+        return;
+    }
+    String hintLower = curDialogueHint.toLowerCase();
+    int rgb = cachedRgb;
+    for (Object obj : opts) {
+        Map opt = obj;
+        if (opt == null) continue;
+        String text = (opt["text"] == null ? "" : opt["text"] + "").toLowerCase();
+        if (text.isEmpty()) continue;
+        if (text.contains(hintLower) || hintLower.contains(text)) {
+            if (opt["x"] == null || opt["y"] == null || opt["w"] == null || opt["h"] == null) continue;
+            int ox = opt["x"].intValue();
+            int oy = opt["y"].intValue();
+            int ow = opt["w"].intValue();
+            int oh = opt["h"].intValue();
+            g.fillRect(ox, oy, ow, oh, rgb, 45);
+            g.drawRect(ox, oy, ow, oh, rgb);
+        }
+    }
+}
+
+void onRenderTabArea(PluginContext ctx, PluginGraphics g, int tabId) {
+    if (ctx == null || g == null || !ctx.isLoggedIn() || tabId != 2 || !highlightQuestTab) {
+        return;
+    }
+    int rgb = cachedRgb;
+    for (int i = 0; i < ENABLED_QUEST_IDS.length; i++) {
+        Map bounds = ctx.getTabWidgetBounds(ENABLED_QUEST_IDS[i]);
+        if (bounds == null || bounds["x"] == null || bounds["y"] == null || bounds["w"] == null || bounds["h"] == null) {
+            continue;
+        }
+        int bx = bounds["x"].intValue();
+        int by = bounds["y"].intValue();
+        int bw = bounds["w"].intValue();
+        int bh = bounds["h"].intValue();
+        boolean isActive = ENABLED_QUEST_NAMES[i].equals(curQuestName) && overlayVisible;
+        if (isActive) {
+            g.fillRect(Math.max(0, bx - 4), by, Math.min(180, bw + 6), bh, rgb, 45);
+            g.drawRect(Math.max(0, bx - 4), by, Math.min(180, bw + 6), bh, rgb);
+        }
+        int st = getQuestState(ctx, ENABLED_QUEST_IDS[i]);
+        int dotCol = st == 2 ? 0x55FF55 : (st == 1 ? 0xFFFF00 : 0xFF5555);
+        g.fillRect(Math.max(0, bx - 3), by + (bh / 2) - 2, 3, 4, dotCol, 220);
+    }
+}
+
+boolean onMenuAction(MenuEntry entry) {
+    if (jumpOnQuestTabTap && entry != null && entry.getActionId() == 315) {
+        int wid = entry.getCmd3();
+        for (int i = 0; i < ENABLED_QUEST_IDS.length; i++) {
+            if (ENABLED_QUEST_IDS[i] == wid) {
+                selectedQuest = ENABLED_QUEST_NAMES[i];
+                overlayVisible = true;
+                lastPathTargetX = -1;
+                forceRefresh = true;
+                break;
+            }
+        }
+    }
+    return true;
 }

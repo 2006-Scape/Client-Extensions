@@ -48,7 +48,7 @@
     {
       "id": "barrows-helper",
       "name": "Barrows Helper",
-      "version": "1.0.3",
+      "version": "1.5.0",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",
@@ -59,7 +59,7 @@
     {
       "id": "ground-items",
       "name": "Ground Items",
-      "version": "1.0.8",
+      "version": "1.5.0",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",
@@ -70,18 +70,18 @@
     {
       "id": "menu-entry-swapper",
       "name": "Menu Entry Swapper",
-      "version": "1.0.2",
+      "version": "1.7.0",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",
-      "description": "Swaps default left-click actions for Bank, Pickpocket, Trade, and custom rules.",
+      "description": "Swaps default left-click actions for Bank, Pickpocket, Trade, Travel, Teleport, and custom rules.",
       "fileName": "MenuEntrySwapper.java",
       "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/main/plugins/MenuEntrySwapper.java"
     },
     {
       "id": "quest-helper",
       "name": "Quest Helper",
-      "version": "1.3.5",
+      "version": "1.8.0",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",
@@ -90,9 +90,20 @@
       "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/main/plugins/QuestHelper.java"
     },
     {
+      "id": "skilling-helper",
+      "name": "Skilling Helper",
+      "version": "1.0.0",
+      "minApi": "1.0.0",
+      "type": "plugin",
+      "author": "2006Scape",
+      "description": "Highlights nearby Fishing, Mining, and Woodcutting spots with live XP/hr, gather counts, idle alerts, and full-inventory warnings.",
+      "fileName": "SkillingHelper.java",
+      "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/main/plugins/SkillingHelper.java"
+    },
+    {
       "id": "status-orbs",
       "name": "Status Orbs",
-      "version": "1.0.8",
+      "version": "1.5.0",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",

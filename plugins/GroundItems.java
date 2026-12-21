@@ -1,7 +1,7 @@
 // @id ground-items
 // @name Ground Items
 // @type plugin
-// @version 1.0.8
+// @version 1.5.0
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style ground item labels, price tiers, lootbeams, and tile collapsing.
@@ -13,8 +13,17 @@
 // @config collapseEntries|Collapse Duplicates|bool|true
 // @config showQuantities|Show Quantities|bool|true
 // @config showValues|Show Values|bool|true
+// @config priceMode|Price Mode|choice|Shop|Shop,High Alch,Both
+// @config showDespawnTimers|Show Despawn Timers|bool|true
+// @config despawnTimerMinValue|Timer Min Value (gp)|int|0|0|10000000
 // @config showLootbeam|Show Lootbeams|bool|true
+// @config lootbeamMode|Lootbeam Mode|choice|Both|Both,Highlighted Only,Value Only
+// @config highlightColor|Highlight Color|choice|Magenta|Magenta,Cyan,Gold,Pink,Red
+// @config showMinimapDots|Show Minimap Dots|bool|true
 // @config deprioritizeHidden|Deprioritize Hidden|bool|true
+// @config minValueToShow|Min Value To Show (gp)|int|0|0|10000000
+// @config maxDistance|Max Distance|int|20|5|32
+// @config maxItemsPerTile|Max Labels Per Tile|int|8|1|20
 // @config lowValueThreshold|Low Value (Green)|int|1000|0|1000000
 // @config mediumValueThreshold|Medium Value (Cyan)|int|10000|0|10000000
 // @config highValueThreshold|High Value (Gold)|int|100000|0|100000000
@@ -25,12 +34,22 @@
 boolean showNames = true;
 boolean showQuantities = true;
 boolean showValues = true;
+String priceMode = "Shop";
+boolean showDespawnTimers = true;
+int despawnTimerMinValue = 0;
 boolean collapseEntries = true;
 boolean showLootbeam = true;
+String lootbeamMode = "Both";
+String highlightColor = "Magenta";
+boolean showMinimapDots = true;
 boolean deprioritizeHidden = true;
 
 String highlightedItems = "clue scroll*, *whip, rune *, dragon *, dark bow";
 String hiddenItems = "vial, empty vial, ashes, pot, jug, bucket, bones";
+
+int minValueToShow = 0;
+int maxDistance = 20;
+int maxItemsPerTile = 8;
 
 int lowValueThreshold = 1000;
 int mediumValueThreshold = 10000;
@@ -53,6 +72,8 @@ List cachedTiles = null;
 long lastCacheMs = 0;
 long lastGroundSig = 0;
 boolean hasValidSig = false;
+Map spawnTimesMs = new HashMap();
+long DESPAWN_MS = 180000L;
 
 void invalidateCache() {
     cachedTiles = null;
@@ -103,10 +124,33 @@ void onConfigChanged(String key, Object value) {
         showQuantities = toBool(value);
     } else if ("showValues".equals(key)) {
         showValues = toBool(value);
+    } else if ("priceMode".equals(key)) {
+        priceMode = value == null ? "Shop" : value + "";
+    } else if ("showDespawnTimers".equals(key)) {
+        showDespawnTimers = toBool(value);
+    } else if ("despawnTimerMinValue".equals(key)) {
+        despawnTimerMinValue = Math.max(0, toInt(value, 0));
     } else if ("showLootbeam".equals(key)) {
         showLootbeam = toBool(value);
+    } else if ("lootbeamMode".equals(key)) {
+        lootbeamMode = value == null ? "Both" : value + "";
+    } else if ("highlightColor".equals(key)) {
+        highlightColor = value == null ? "Magenta" : value + "";
+        if ("Cyan".equals(highlightColor)) COLOR_HIGHLIGHT = 0x00ffff;
+        else if ("Gold".equals(highlightColor)) COLOR_HIGHLIGHT = 0xffd700;
+        else if ("Pink".equals(highlightColor)) COLOR_HIGHLIGHT = 0xff66cc;
+        else if ("Red".equals(highlightColor)) COLOR_HIGHLIGHT = 0xff4444;
+        else COLOR_HIGHLIGHT = 0xdc00ff;
+    } else if ("showMinimapDots".equals(key)) {
+        showMinimapDots = toBool(value);
     } else if ("deprioritizeHidden".equals(key)) {
         deprioritizeHidden = toBool(value);
+    } else if ("minValueToShow".equals(key)) {
+        minValueToShow = Math.max(0, toInt(value, 0));
+    } else if ("maxDistance".equals(key)) {
+        maxDistance = Math.max(5, Math.min(32, toInt(value, 20)));
+    } else if ("maxItemsPerTile".equals(key)) {
+        maxItemsPerTile = Math.max(1, Math.min(20, toInt(value, 8)));
     } else if ("lowValueThreshold".equals(key)) {
         lowValueThreshold = toInt(value, 1000);
     } else if ("mediumValueThreshold".equals(key)) {
@@ -199,10 +243,10 @@ String formatWithCommas(int amount) {
 
 String formatQuantity(int amount) {
     if (amount >= 10000000) {
-        return Math.floor(amount / 1000000).intValue() + "m";
+        return (amount / 1000000) + "m";
     }
     if (amount >= 100000) {
-        return Math.floor(amount / 1000).intValue() + "k";
+        return (amount / 1000) + "k";
     }
     if (amount >= 1000) {
         return formatWithCommas(amount);
@@ -211,32 +255,70 @@ String formatQuantity(int amount) {
 }
 
 String formatValue(long value) {
-    if (value >= 10000000) {
-        return Math.floor(value / 1000000).intValue() + "M gp";
+    if (value >= 10000000L) {
+        return (value / 1000000L) + "M gp";
     }
-    if (value >= 1000000) {
-        int tenths = Math.floor(value / 100000).intValue();
-        int whole = Math.floor(tenths / 10).intValue();
-        int frac = tenths % 10;
+    if (value >= 1000000L) {
+        long tenths = value / 100000L;
+        long whole = tenths / 10L;
+        long frac = tenths % 10L;
         return whole + "." + frac + "M gp";
     }
-    if (value >= 1000) {
-        return Math.floor(value / 1000).intValue() + "k gp";
+    if (value >= 1000L) {
+        return (value / 1000L) + "k gp";
     }
     return value + " gp";
+}
+
+String formatRemaining(long remainMs) {
+    if (remainMs <= 0L) {
+        return "";
+    }
+    long secs = remainMs / 1000L;
+    if (secs >= 60L) {
+        long mins = secs / 60L;
+        long rsec = secs % 60L;
+        return mins + "m" + (rsec < 10L ? "0" : "") + rsec + "s";
+    }
+    return secs + "s";
 }
 
 String buildItemLabel(Map item) {
     StringBuilder label = new StringBuilder(item["name"] + "");
     int amount = item["amount"].intValue();
     long totalValue = item["totalValue"].longValue();
+    long totalAlch = item["totalAlch"] == null ? 0L : item["totalAlch"].longValue();
     if (showQuantities && amount > 1) {
         label.append(" (").append(formatQuantity(amount)).append(")");
     }
-    if (showValues && totalValue > 0) {
-        label.append(" [").append(formatValue(totalValue)).append("]");
+    if (showValues) {
+        if ("High Alch".equals(priceMode)) {
+            if (totalAlch > 0L) {
+                label.append(" [HA ").append(formatValue(totalAlch)).append("]");
+            }
+        } else if ("Both".equals(priceMode)) {
+            if (totalValue > 0L && totalAlch > 0L) {
+                label.append(" [").append(formatValue(totalValue)).append(" | HA ").append(formatValue(totalAlch)).append("]");
+            } else if (totalValue > 0L) {
+                label.append(" [").append(formatValue(totalValue)).append("]");
+            }
+        } else if (totalValue > 0L) {
+            label.append(" [").append(formatValue(totalValue)).append("]");
+        }
+    }
+    if (showDespawnTimers) {
+        String timerStr = item["timerStr"] == null ? "" : (item["timerStr"] + "");
+        if (!timerStr.isEmpty()) {
+            label.append(" ").append(timerStr);
+        }
     }
     return label.toString();
+}
+
+void onGroundItemSpawned(PluginContext.GroundItemWrapper item) {
+    if (item == null) return;
+    String key = item.id + ":" + item.worldX + ":" + item.worldY + ":" + item.plane;
+    spawnTimesMs[key] = System.currentTimeMillis();
 }
 
 boolean shouldComeBefore(Map a, Map b) {
@@ -270,10 +352,10 @@ void rebuildGroundItemsCache(PluginContext c) {
         return;
     }
 
-    List rawItems = c.getGroundItems(20);
+    List rawItems = c.getGroundItems(maxDistance);
     if (rawItems == null || rawItems.isEmpty()) {
         cachedTiles = new ArrayList();
-        lastGroundSig = c.getGroundItemsSignature(20);
+        lastGroundSig = c.getGroundItemsSignature(maxDistance);
         hasValidSig = true;
         lastCacheMs = System.currentTimeMillis();
         return;
@@ -284,13 +366,31 @@ void rebuildGroundItemsCache(PluginContext c) {
     Map tileXMap = new HashMap();
     Map tileYMap = new HashMap();
 
+    long nowMs = System.currentTimeMillis();
+    Map activeSpawnKeys = new HashMap();
     for (Object rawObj : rawItems) {
         PluginContext.GroundItemWrapper raw = rawObj;
-        if (raw.getDistance() > 20 || isItemHidden(raw.name)) continue;
+        if (raw.getDistance() > maxDistance || isItemHidden(raw.name)) continue;
 
         boolean isHl = isItemHighlighted(raw.name);
-        int color = getItemColor(raw.totalValue, isHl);
+        long sortValue = "High Alch".equals(priceMode) ? raw.totalHighAlchValue : raw.totalValue;
+        if (!isHl && minValueToShow > 0 && sortValue < minValueToShow) continue;
+        int color = getItemColor(sortValue, isHl);
         String tileKey = raw.worldX + "," + raw.worldY;
+        String spawnKey = raw.id + ":" + raw.worldX + ":" + raw.worldY + ":" + raw.plane;
+        activeSpawnKeys[spawnKey] = true;
+        String timerStr = "";
+        if (showDespawnTimers && (isHl || sortValue >= despawnTimerMinValue)) {
+            Object stObj = spawnTimesMs[spawnKey];
+            long stMs = stObj == null ? nowMs : stObj.longValue();
+            if (stObj == null) {
+                spawnTimesMs[spawnKey] = nowMs;
+            }
+            long rem = DESPAWN_MS - (nowMs - stMs);
+            if (rem > 0L) {
+                timerStr = formatRemaining(rem);
+            }
+        }
 
         List list = tileItemsMap[tileKey];
         if (list == null) {
@@ -309,9 +409,13 @@ void rebuildGroundItemsCache(PluginContext c) {
                     int newAmount = existing["amount"].intValue() + raw.amount;
                     long singleVal = existing["singleValue"].longValue();
                     long newTotal = singleVal * newAmount;
+                    long singleAlch = existing["singleAlch"].longValue();
+                    long newAlchTotal = singleAlch * newAmount;
                     existing["amount"] = newAmount;
                     existing["totalValue"] = newTotal;
-                    existing["color"] = getItemColor(newTotal, toBool(existing["isHighlighted"]));
+                    existing["totalAlch"] = newAlchTotal;
+                    long effVal = "High Alch".equals(priceMode) ? newAlchTotal : newTotal;
+                    existing["color"] = getItemColor(effVal, toBool(existing["isHighlighted"]));
                     collapsed = true;
                     break;
                 }
@@ -325,8 +429,11 @@ void rebuildGroundItemsCache(PluginContext c) {
             entry["amount"] = raw.amount;
             entry["singleValue"] = raw.value;
             entry["totalValue"] = raw.totalValue;
+            entry["singleAlch"] = raw.highAlchValue;
+            entry["totalAlch"] = raw.totalHighAlchValue;
             entry["isHighlighted"] = isHl;
             entry["color"] = color;
+            entry["timerStr"] = timerStr;
             list.add(entry);
         }
     }
@@ -339,6 +446,17 @@ void rebuildGroundItemsCache(PluginContext c) {
 
         sortTileItems(itemsOnTile);
 
+        int hiddenOverflow = 0;
+        if (itemsOnTile.size() > maxItemsPerTile) {
+            int dropCount = itemsOnTile.size() - maxItemsPerTile;
+            List trimmed = new ArrayList();
+            for (int ti = dropCount; ti < itemsOnTile.size(); ti++) {
+                trimmed.add(itemsOnTile[ti]);
+            }
+            itemsOnTile = trimmed;
+            hiddenOverflow = dropCount;
+        }
+
         Map tileEntry = new HashMap();
         tileEntry["x"] = tileXMap[tileKey].intValue();
         tileEntry["y"] = tileYMap[tileKey].intValue();
@@ -347,7 +465,17 @@ void rebuildGroundItemsCache(PluginContext c) {
         int beamColor = 0;
         if (showLootbeam) {
             Map bestItem = itemsOnTile[itemsOnTile.size() - 1];
-            if (toBool(bestItem["isHighlighted"]) || bestItem["totalValue"].longValue() >= highValueThreshold) {
+            boolean bestHl = toBool(bestItem["isHighlighted"]);
+            boolean bestVal = bestItem["totalValue"].longValue() >= highValueThreshold;
+            boolean wantBeam = false;
+            if ("Highlighted Only".equals(lootbeamMode)) {
+                wantBeam = bestHl;
+            } else if ("Value Only".equals(lootbeamMode)) {
+                wantBeam = bestVal;
+            } else {
+                wantBeam = bestHl || bestVal;
+            }
+            if (wantBeam) {
                 hasBeam = true;
                 beamColor = bestItem["color"].intValue();
             }
@@ -368,11 +496,35 @@ void rebuildGroundItemsCache(PluginContext c) {
                     : (totalValue >= highValueThreshold ? 0x4a4338 : -1);
         }
 
+        if (hiddenOverflow > 0) {
+            Map overflowRow = new HashMap();
+            overflowRow["label"] = "+" + hiddenOverflow + " more";
+            overflowRow["color"] = 0xb0b0b0;
+            overflowRow["textW"] = -1;
+            overflowRow["borderColor"] = -1;
+            List withOverflow = new ArrayList();
+            withOverflow.add(overflowRow);
+            for (Object itemObj : itemsOnTile) {
+                withOverflow.add(itemObj);
+            }
+            itemsOnTile = withOverflow;
+        }
+
         tileEntry["items"] = itemsOnTile;
         builtTiles.add(tileEntry);
     }
+    if (spawnTimesMs.size() > activeSpawnKeys.size()) {
+        Map prunedSpawnTimes = new HashMap();
+        for (Object k : activeSpawnKeys.keySet()) {
+            Object v = spawnTimesMs[k];
+            if (v != null) {
+                prunedSpawnTimes[k] = v;
+            }
+        }
+        spawnTimesMs = prunedSpawnTimes;
+    }
     cachedTiles = builtTiles;
-    lastGroundSig = c.getGroundItemsSignature(20);
+    lastGroundSig = c.getGroundItemsSignature(maxDistance);
     hasValidSig = true;
     lastCacheMs = System.currentTimeMillis();
 }
@@ -387,11 +539,11 @@ void onGameTick(PluginContext c) {
     if (cachedTiles != null && (now - lastCacheMs) < 250) {
         return;
     }
-    lastCacheMs = now;
-    long sig = c.getGroundItemsSignature(20);
-    if (hasValidSig && cachedTiles != null && sig == lastGroundSig) {
+    long sig = c.getGroundItemsSignature(maxDistance);
+    if (hasValidSig && cachedTiles != null && sig == lastGroundSig && (!showDespawnTimers || (now - lastCacheMs) < 1000)) {
         return;
     }
+    lastCacheMs = now;
     rebuildGroundItemsCache(c);
 }
 
@@ -410,6 +562,20 @@ void onRenderOverlay(PluginContext c, PluginGraphics g) {
     g.drawTileLabelBatches(cachedTiles, boxOpacity, textOpacity);
 }
 
+void onRenderMinimap(PluginContext c, PluginGraphics g) {
+    if (!showNames || !showMinimapDots || c == null || g == null || !c.isLoggedIn()) {
+        return;
+    }
+    if (cachedTiles == null || cachedTiles.isEmpty()) {
+        return;
+    }
+    for (Object tileObj : cachedTiles) {
+        Map tile = tileObj;
+        if (tile == null || !toBool(tile["hasBeam"])) continue;
+        g.drawMinimapDot(tile["x"].intValue(), tile["y"].intValue(), tile["beamColor"].intValue());
+    }
+}
+
 void onPreMenuRender(PluginContext c, List entries) {
     if (!deprioritizeHidden || entries == null || entries.size() <= 1) {
         return;
@@ -417,24 +583,49 @@ void onPreMenuRender(PluginContext c, List entries) {
 
     int topIdx = entries.size() - 1;
     MenuEntry top = entries.get(topIdx);
+    if (top == null) {
+        return;
+    }
 
     if ("Take".equalsIgnoreCase(top.getAction())) {
         String targetName = MenuEntry.stripColorTags(top.getTarget());
         if (isItemHidden(targetName)) {
+            int bestTakeIdx = -1;
             int walkIdx = -1;
-            for (int i = 0; i < entries.size(); i++) {
-                String clean = MenuEntry.stripColorTags(entries[i].getRawText()).toLowerCase();
-                if (clean.startsWith("walk here") || clean.startsWith("walk")) {
-                    walkIdx = i;
-                    break;
+            for (int i = topIdx - 1; i >= 0; i--) {
+                MenuEntry e = entries[i];
+                if (e == null) continue;
+                String act = e.getAction();
+                if ("Take".equalsIgnoreCase(act)) {
+                    String candName = MenuEntry.stripColorTags(e.getTarget());
+                    if (!isItemHidden(candName) && bestTakeIdx == -1) {
+                        bestTakeIdx = i;
+                    }
+                } else if (walkIdx == -1) {
+                    String clean = MenuEntry.stripColorTags(e.getRawText()).toLowerCase();
+                    if (clean.startsWith("walk here") || clean.startsWith("walk")) {
+                        walkIdx = i;
+                    }
                 }
             }
-            if (walkIdx != -1 && walkIdx != topIdx) {
-                MenuEntry walk = entries.remove(walkIdx);
-                entries.add(walk);
+            int promoteIdx = bestTakeIdx != -1 ? bestTakeIdx : walkIdx;
+            if (promoteIdx != -1 && promoteIdx != topIdx) {
+                MenuEntry promoted = entries.remove(promoteIdx);
+                entries.add(promoted);
             }
         }
     }
+}
+
+boolean containsPattern(String csv, String target) {
+    if (csv == null || target == null) return false;
+    String cleanTarget = target.trim();
+    for (Object part : csv.split(",")) {
+        if ((part + "").trim().equalsIgnoreCase(cleanTarget)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 String removePattern(String csv, String target) {
@@ -457,16 +648,37 @@ boolean onCommand(String command, String args) {
     String item = args == null ? "" : args.trim();
 
     if ("highlight".equals(cmd) || "hl".equals(cmd)) {
-        if (!item.isEmpty()) {
-            if (highlightedItems != null && !highlightedItems.isEmpty()) {
-                highlightedItems = highlightedItems + ", " + item;
-            } else {
-                highlightedItems = item;
+        if ("list".equalsIgnoreCase(item)) {
+            if (ctx != null) {
+                ctx.sendClientMessage("Highlighted: [" + highlightedItems + "]");
             }
+            return true;
+        }
+        if ("clear".equalsIgnoreCase(item)) {
+            highlightedItems = "";
             parsedHighlighted = parsePatternList(highlightedItems);
             invalidateCache();
             if (ctx != null) {
-                ctx.sendClientMessage("Added to ground item highlights: " + item);
+                ctx.setPluginConfig("Ground Items", "highlightedItems", "");
+                ctx.sendClientMessage("Cleared ground item highlights.");
+            }
+            return true;
+        }
+        if (!item.isEmpty()) {
+            if (!containsPattern(highlightedItems, item)) {
+                if (highlightedItems != null && !highlightedItems.isEmpty()) {
+                    highlightedItems = highlightedItems + ", " + item;
+                } else {
+                    highlightedItems = item;
+                }
+                parsedHighlighted = parsePatternList(highlightedItems);
+                invalidateCache();
+                if (ctx != null) {
+                    ctx.setPluginConfig("Ground Items", "highlightedItems", highlightedItems);
+                    ctx.sendClientMessage("Added to ground item highlights: " + item);
+                }
+            } else if (ctx != null) {
+                ctx.sendClientMessage("Already highlighted: " + item);
             }
         } else if (ctx != null) {
             ctx.sendClientMessage("Usage: ::highlight <item name or pattern>");
@@ -480,6 +692,7 @@ boolean onCommand(String command, String args) {
             parsedHighlighted = parsePatternList(highlightedItems);
             invalidateCache();
             if (ctx != null) {
+                ctx.setPluginConfig("Ground Items", "highlightedItems", highlightedItems);
                 ctx.sendClientMessage("Removed from ground item highlights: " + item);
             }
         }
@@ -487,16 +700,37 @@ boolean onCommand(String command, String args) {
     }
 
     if ("hide".equals(cmd)) {
-        if (!item.isEmpty()) {
-            if (hiddenItems != null && !hiddenItems.isEmpty()) {
-                hiddenItems = hiddenItems + ", " + item;
-            } else {
-                hiddenItems = item;
+        if ("list".equalsIgnoreCase(item)) {
+            if (ctx != null) {
+                ctx.sendClientMessage("Hidden: [" + hiddenItems + "]");
             }
+            return true;
+        }
+        if ("clear".equalsIgnoreCase(item)) {
+            hiddenItems = "";
             parsedHidden = parsePatternList(hiddenItems);
             invalidateCache();
             if (ctx != null) {
-                ctx.sendClientMessage("Added to hidden ground items: " + item);
+                ctx.setPluginConfig("Ground Items", "hiddenItems", "");
+                ctx.sendClientMessage("Cleared hidden ground items.");
+            }
+            return true;
+        }
+        if (!item.isEmpty()) {
+            if (!containsPattern(hiddenItems, item)) {
+                if (hiddenItems != null && !hiddenItems.isEmpty()) {
+                    hiddenItems = hiddenItems + ", " + item;
+                } else {
+                    hiddenItems = item;
+                }
+                parsedHidden = parsePatternList(hiddenItems);
+                invalidateCache();
+                if (ctx != null) {
+                    ctx.setPluginConfig("Ground Items", "hiddenItems", hiddenItems);
+                    ctx.sendClientMessage("Added to hidden ground items: " + item);
+                }
+            } else if (ctx != null) {
+                ctx.sendClientMessage("Already hidden: " + item);
             }
         } else if (ctx != null) {
             ctx.sendClientMessage("Usage: ::hide <item name or pattern>");
@@ -510,6 +744,7 @@ boolean onCommand(String command, String args) {
             parsedHidden = parsePatternList(hiddenItems);
             invalidateCache();
             if (ctx != null) {
+                ctx.setPluginConfig("Ground Items", "hiddenItems", hiddenItems);
                 ctx.sendClientMessage("Removed from hidden ground items: " + item);
             }
         }

@@ -1,22 +1,60 @@
 // @id menu-entry-swapper
 // @name Menu Entry Swapper
 // @type plugin
-// @version 1.0.2
+// @version 1.7.0
 // @minApi 1.0.0
 // @author 2006Scape
-// @desc Swaps default left-click actions for Bank, Pickpocket, Trade, and custom rules.
+// @desc Swaps default left-click actions for Bank, Pickpocket, Trade, Travel, Teleport, and custom rules.
 // @defaultEnabled true
 // @command swap, swapper
 // @config swapBank|Swap Bank|bool|true
 // @config swapTrade|Swap Trade|bool|true
 // @config swapPickpocket|Swap Pickpocket|bool|true
 // @config swapTravel|Swap Travel|bool|true
+// @config swapTeleport|Swap Teleport|bool|false
+// @config swapCollect|Swap Collect|bool|true
+// @config swapPay|Swap Pay|bool|true
+// @config swapBury|Swap Bury|bool|false
+// @config swapEmpty|Swap Empty|bool|false
+// @config swapWear|Swap Wear/Equip|bool|false
+// @config swapAttack|Swap Attack|bool|false
+// @config swapCast|Swap Cast|bool|false
+// @config swapCheck|Swap Check|bool|false
+// @config swapReset|Swap Reset|bool|false
+// @config swapClimb|Swap Climb|choice|Off|Off,Climb-up,Climb-down
+// @config pickpocketMinHp|Pickpocket Safe HP|int|0|0|99
+// @config shiftSwapDrop|Shift-Click Drop|bool|false
+// @config shiftWalkHere|Shift-Click Walk Here|bool|false
+// @config ctrlWalkHere|Ctrl-Click Walk Here|bool|false
+// @config showRightClickSwap|Show Right-Click Swap Option|bool|false
+// @config rightClickScope|Right-Click Swap Scope|choice|Target|Target,Any (*)
 // @config customRules|Custom Rules|string|
 
 boolean swapBank = true;
 boolean swapTrade = true;
 boolean swapPickpocket = true;
 boolean swapTravel = true;
+boolean swapTeleport = false;
+boolean swapCollect = true;
+boolean swapPay = true;
+boolean swapBury = false;
+boolean swapEmpty = false;
+boolean swapWear = false;
+boolean swapAttack = false;
+boolean swapCast = false;
+boolean swapCheck = false;
+boolean swapReset = false;
+String swapClimb = "Off";
+int pickpocketMinHp = 0;
+boolean shiftSwapDrop = false;
+boolean shiftWalkHere = false;
+boolean ctrlWalkHere = false;
+boolean showRightClickSwap = false;
+String rightClickScope = "Target";
+int SYNTH_SWAP_ACTION_ID = 1999;
+int SYNTH_REMOVE_ACTION_ID = 1998;
+String pendingSwapRule = "";
+String pendingRemoveRule = "";
 String customRules = "";
 
 boolean toBool(Object val) {
@@ -36,6 +74,40 @@ void onConfigChanged(String key, Object value) {
         swapPickpocket = toBool(value);
     } else if ("swapTravel".equals(key)) {
         swapTravel = toBool(value);
+    } else if ("swapTeleport".equals(key)) {
+        swapTeleport = toBool(value);
+    } else if ("swapCollect".equals(key)) {
+        swapCollect = toBool(value);
+    } else if ("swapPay".equals(key)) {
+        swapPay = toBool(value);
+    } else if ("swapBury".equals(key)) {
+        swapBury = toBool(value);
+    } else if ("swapEmpty".equals(key)) {
+        swapEmpty = toBool(value);
+    } else if ("swapWear".equals(key)) {
+        swapWear = toBool(value);
+    } else if ("swapAttack".equals(key)) {
+        swapAttack = toBool(value);
+    } else if ("swapCast".equals(key)) {
+        swapCast = toBool(value);
+    } else if ("swapCheck".equals(key)) {
+        swapCheck = toBool(value);
+    } else if ("swapReset".equals(key)) {
+        swapReset = toBool(value);
+    } else if ("swapClimb".equals(key)) {
+        swapClimb = value == null ? "Off" : value + "";
+    } else if ("pickpocketMinHp".equals(key)) {
+        pickpocketMinHp = value == null ? 0 : Math.max(0, Math.min(99, value.intValue()));
+    } else if ("shiftSwapDrop".equals(key)) {
+        shiftSwapDrop = toBool(value);
+    } else if ("shiftWalkHere".equals(key)) {
+        shiftWalkHere = toBool(value);
+    } else if ("ctrlWalkHere".equals(key)) {
+        ctrlWalkHere = toBool(value);
+    } else if ("showRightClickSwap".equals(key)) {
+        showRightClickSwap = toBool(value);
+    } else if ("rightClickScope".equals(key)) {
+        rightClickScope = value == null ? "Target" : value + "";
     } else if ("customRules".equals(key)) {
         customRules = value == null ? "" : value + "";
     }
@@ -46,7 +118,7 @@ boolean promoteEntry(List entries, String action, String target) {
     int size = entries.size();
     for (int i = 0; i < size; i++) {
         MenuEntry e = entries[i];
-        if (e.matches(action, target)) {
+        if (e != null && e.matches(action, target)) {
             foundIdx = i;
             break;
         }
@@ -59,8 +131,76 @@ boolean promoteEntry(List entries, String action, String target) {
     return false;
 }
 
+List getRuleList() {
+    List rules = new ArrayList();
+    if (customRules == null || customRules.trim().isEmpty()) {
+        return rules;
+    }
+    for (Object ruleObj : customRules.split(",")) {
+        String r = (ruleObj + "").trim();
+        if (!r.isEmpty()) {
+            rules.add(r);
+        }
+    }
+    return rules;
+}
+
+String joinRules(List rules) {
+    StringBuilder sb = new StringBuilder();
+    for (int i = 0; i < rules.size(); i++) {
+        if (i > 0) sb.append(",");
+        sb.append(rules[i] + "");
+    }
+    return sb.toString();
+}
+
+String stripCombatLevel(String target) {
+    if (target == null) return "";
+    String t = target.trim();
+    int idx = t.indexOf("(level-");
+    if (idx > 0) {
+        return t.substring(0, idx).trim();
+    }
+    return t;
+}
+
+String getPresetConflict(String rule) {
+    if (rule == null) return "";
+    List parts = rule.split(":");
+    if (parts.size() < 1) return "";
+    String act = (parts[0] + "").trim().toLowerCase();
+    if (swapBank && ("bank".equals(act) || "open".equals(act))) return "swapBank";
+    if (swapPickpocket && "pickpocket".equals(act)) return "swapPickpocket";
+    if (swapTrade && "trade".equals(act)) return "swapTrade";
+    if (swapCollect && "collect".equals(act)) return "swapCollect";
+    if (swapPay && "pay".equals(act)) return "swapPay";
+    if (swapBury && "bury".equals(act)) return "swapBury";
+    if (swapEmpty && "empty".equals(act)) return "swapEmpty";
+    if (swapWear && ("wear".equals(act) || "equip".equals(act) || "wield".equals(act))) return "swapWear";
+    if (swapAttack && "attack".equals(act)) return "swapAttack";
+    if (swapCast && "cast".equals(act)) return "swapCast";
+    if (swapCheck && "check".equals(act)) return "swapCheck";
+    if (swapReset && "reset".equals(act)) return "swapReset";
+    if (!"Off".equals(swapClimb) && swapClimb.equalsIgnoreCase(act)) return "swapClimb";
+    if (swapTravel && ("pay-fare".equals(act) || "travel".equals(act) || "charter".equals(act))) return "swapTravel";
+    if (swapTeleport && "teleport".equals(act)) return "swapTeleport";
+    return "";
+}
+
 void onPreMenuRender(PluginContext c, List entries) {
     if (entries == null || entries.size() <= 1) return;
+
+    if (ctrlWalkHere && c != null && c.isCtrlDown()) {
+        if (promoteEntry(entries, "Walk here", "*")) return;
+    }
+
+    if (shiftSwapDrop && c != null && c.isShiftDown()) {
+        if (promoteEntry(entries, "Drop", "*")) return;
+    }
+
+    if (shiftWalkHere && c != null && c.isShiftDown()) {
+        if (promoteEntry(entries, "Walk here", "*")) return;
+    }
 
     if (customRules != null && !customRules.trim().isEmpty()) {
         for (Object ruleObj : customRules.split(",")) {
@@ -69,7 +209,9 @@ void onPreMenuRender(PluginContext c, List entries) {
             if (parts.size() >= 2) {
                 String action = (parts[0] + "").trim();
                 String target = (parts[1] + "").trim();
-                if (promoteEntry(entries, action, target)) return;
+                if (!action.isEmpty() && !target.isEmpty()) {
+                    if (promoteEntry(entries, action, target)) return;
+                }
             }
         }
     }
@@ -81,7 +223,14 @@ void onPreMenuRender(PluginContext c, List entries) {
     }
 
     if (swapPickpocket) {
-        if (promoteEntry(entries, "Pickpocket", "*")) {
+        boolean safeHp = true;
+        if (pickpocketMinHp > 0 && c != null && c.isLoggedIn()) {
+            int hp = c.getPlayerHp();
+            if (hp > 0 && hp <= pickpocketMinHp) {
+                safeHp = false;
+            }
+        }
+        if (safeHp && promoteEntry(entries, "Pickpocket", "*")) {
             return;
         }
     }
@@ -92,14 +241,153 @@ void onPreMenuRender(PluginContext c, List entries) {
         }
     }
 
-    if (swapTravel) {
-        if (promoteEntry(entries, "Pay-fare", "*")
-                || promoteEntry(entries, "Travel", "*")
-                || promoteEntry(entries, "Charter", "*")
-                || promoteEntry(entries, "Teleport", "*")) {
+    if (swapCollect) {
+        if (promoteEntry(entries, "Collect", "*")) {
             return;
         }
     }
+
+    if (swapPay) {
+        if (promoteEntry(entries, "Pay", "*")) {
+            return;
+        }
+    }
+
+    if (swapBury) {
+        if (promoteEntry(entries, "Bury", "*")) {
+            return;
+        }
+    }
+
+    if (swapEmpty) {
+        if (promoteEntry(entries, "Empty", "*")) {
+            return;
+        }
+    }
+
+    if (swapWear) {
+        if (promoteEntry(entries, "Wear", "*")
+                || promoteEntry(entries, "Equip", "*")
+                || promoteEntry(entries, "Wield", "*")) {
+            return;
+        }
+    }
+
+    if (swapAttack) {
+        if (promoteEntry(entries, "Attack", "*")) {
+            return;
+        }
+    }
+
+    if (swapCast) {
+        if (promoteEntry(entries, "Cast", "*")) {
+            return;
+        }
+    }
+
+    if (swapCheck) {
+        if (promoteEntry(entries, "Check", "*")) {
+            return;
+        }
+    }
+
+    if (swapReset) {
+        if (promoteEntry(entries, "Reset", "*")) {
+            return;
+        }
+    }
+
+    if (!"Off".equals(swapClimb)) {
+        if (promoteEntry(entries, swapClimb, "*")) {
+            return;
+        }
+    }
+
+    if (swapTravel) {
+        if (promoteEntry(entries, "Pay-fare", "*")
+                || promoteEntry(entries, "Travel", "*")
+                || promoteEntry(entries, "Charter", "*")) {
+            return;
+        }
+    }
+
+    if (swapTeleport) {
+        if (promoteEntry(entries, "Teleport", "*")) {
+            return;
+        }
+    }
+
+    if (showRightClickSwap && entries.size() >= 2) {
+        MenuEntry top = entries[entries.size() - 1];
+        if (top != null && top.getActionId() != SYNTH_SWAP_ACTION_ID && top.getActionId() != SYNTH_REMOVE_ACTION_ID) {
+            String act = top.getAction();
+            String tgt = stripCombatLevel(top.getTarget());
+            if (act != null && !act.isEmpty() && !"Walk".equalsIgnoreCase(act) && !"Cancel".equalsIgnoreCase(act)) {
+                String cleanTarget = "Any (*)".equals(rightClickScope) || tgt.isEmpty() ? "*" : tgt;
+                String candidate = act + ":" + cleanTarget;
+                List existingRules = getRuleList();
+                boolean hasRule = false;
+                for (Object r : existingRules) {
+                    if ((r + "").equalsIgnoreCase(candidate)) {
+                        hasRule = true;
+                        break;
+                    }
+                }
+                if (hasRule) {
+                    pendingRemoveRule = candidate;
+                    entries.add(0, new MenuEntry("Remove swap: " + act + " " + cleanTarget, SYNTH_REMOVE_ACTION_ID, 0, 0, 0));
+                } else {
+                    pendingSwapRule = candidate;
+                    entries.add(0, new MenuEntry("Swap left-click: " + act + " " + cleanTarget, SYNTH_SWAP_ACTION_ID, 0, 0, 0));
+                }
+            }
+        }
+    }
+}
+
+boolean onMenuAction(MenuEntry entry) {
+    if (entry != null && entry.getActionId() == SYNTH_REMOVE_ACTION_ID) {
+        if (pendingRemoveRule != null && !pendingRemoveRule.isEmpty()) {
+            List rules = getRuleList();
+            for (int i = rules.size() - 1; i >= 0; i--) {
+                if ((rules[i] + "").equalsIgnoreCase(pendingRemoveRule)) {
+                    rules.remove(i);
+                }
+            }
+            customRules = joinRules(rules);
+            if (ctx != null) {
+                ctx.setPluginConfig("Menu Entry Swapper", "customRules", customRules);
+                ctx.sendClientMessage("Removed swap rule: " + pendingRemoveRule);
+            }
+            pendingRemoveRule = "";
+        }
+        return false;
+    }
+    if (entry != null && entry.getActionId() == SYNTH_SWAP_ACTION_ID) {
+        if (pendingSwapRule != null && !pendingSwapRule.isEmpty()) {
+            List rules = getRuleList();
+            boolean exists = false;
+            for (Object r : rules) {
+                if ((r + "").equalsIgnoreCase(pendingSwapRule)) {
+                    exists = true;
+                    break;
+                }
+            }
+            if (!exists) {
+                rules.add(pendingSwapRule);
+                customRules = joinRules(rules);
+                if (ctx != null) {
+                    ctx.setPluginConfig("Menu Entry Swapper", "customRules", customRules);
+                    ctx.sendClientMessage("Saved swap rule: " + pendingSwapRule);
+                }
+            } else if (ctx != null) {
+                ctx.sendClientMessage("Swap rule already exists: " + pendingSwapRule);
+            }
+            pendingSwapRule = "";
+        }
+        return false;
+    }
+    return true;
 }
 
 boolean onCommand(String command, String args) {
@@ -111,27 +399,101 @@ boolean onCommand(String command, String args) {
         String lower = cleanArgs.toLowerCase();
         if (lower.startsWith("add ")) {
             String newRule = cleanArgs.substring(4).trim();
-            if (!newRule.isEmpty()) {
-                if (customRules != null && !customRules.isEmpty()) {
-                    customRules = customRules + "," + newRule;
-                } else {
-                    customRules = newRule;
-                }
+            List parts = newRule.split(":");
+            if (parts.size() < 2 || (parts[0] + "").trim().isEmpty() || (parts[1] + "").trim().isEmpty()) {
                 if (ctx != null) {
-                    ctx.sendClientMessage("Added swap rule: " + newRule);
+                    ctx.sendClientMessage("Invalid rule. Usage: ::swap add <Action>:<Target> (use * as wildcard)");
+                }
+                return true;
+            }
+            String normalized = (parts[0] + "").trim() + ":" + (parts[1] + "").trim();
+            List rules = getRuleList();
+            boolean exists = false;
+            for (Object r : rules) {
+                if ((r + "").equalsIgnoreCase(normalized)) {
+                    exists = true;
+                    break;
+                }
+            }
+            if (exists) {
+                if (ctx != null) {
+                    ctx.sendClientMessage("Rule already exists: " + normalized);
+                }
+            } else {
+                rules.add(normalized);
+                customRules = joinRules(rules);
+                if (ctx != null) {
+                    ctx.setPluginConfig("Menu Entry Swapper", "customRules", customRules);
+                    String conflict = getPresetConflict(normalized);
+                    if (!conflict.isEmpty()) {
+                        ctx.sendClientMessage("Added swap rule: " + normalized + " (note: overlaps enabled " + conflict + ")");
+                    } else {
+                        ctx.sendClientMessage("Added swap rule: " + normalized);
+                    }
+                }
+            }
+            return true;
+        } else if (lower.startsWith("remove ") || lower.startsWith("del ")) {
+            int sp = cleanArgs.indexOf(" ");
+            String target = cleanArgs.substring(sp + 1).trim();
+            List rules = getRuleList();
+            int removeIdx = -1;
+            int asNum = -1;
+            try {
+                asNum = Integer.parseInt(target);
+            } catch (Exception ignored) {
+            }
+            if (asNum >= 1 && asNum <= rules.size()) {
+                removeIdx = asNum - 1;
+            } else {
+                for (int i = 0; i < rules.size(); i++) {
+                    if ((rules[i] + "").equalsIgnoreCase(target)) {
+                        removeIdx = i;
+                        break;
+                    }
+                }
+            }
+            if (removeIdx != -1) {
+                String removed = rules.remove(removeIdx) + "";
+                customRules = joinRules(rules);
+                if (ctx != null) {
+                    ctx.setPluginConfig("Menu Entry Swapper", "customRules", customRules);
+                    ctx.sendClientMessage("Removed swap rule: " + removed);
+                }
+            } else if (ctx != null) {
+                ctx.sendClientMessage("Rule not found: " + target);
+            }
+            return true;
+        } else if ("list".equals(lower)) {
+            List rules = getRuleList();
+            if (ctx != null) {
+                if (rules.isEmpty()) {
+                    ctx.sendClientMessage("No custom swap rules.");
+                } else {
+                    ctx.sendClientMessage("Custom Swap Rules:");
+                    for (int i = 0; i < rules.size(); i++) {
+                        String ruleStr = rules[i] + "";
+                        String conflict = getPresetConflict(ruleStr);
+                        if (!conflict.isEmpty()) {
+                            ctx.sendClientMessage("  " + (i + 1) + ". " + ruleStr + " [conflicts with " + conflict + "]");
+                        } else {
+                            ctx.sendClientMessage("  " + (i + 1) + ". " + ruleStr);
+                        }
+                    }
                 }
             }
             return true;
         } else if ("clear".equals(lower)) {
             customRules = "";
             if (ctx != null) {
+                ctx.setPluginConfig("Menu Entry Swapper", "customRules", customRules);
                 ctx.sendClientMessage("Custom swap rules cleared.");
             }
             return true;
         } else {
             if (ctx != null) {
-                ctx.sendClientMessage("Menu Swapper Rules: " + customRules);
-                ctx.sendClientMessage("Usage: ::swap add <Action>:<Target> or ::swap clear");
+                ctx.sendClientMessage("Menu Swapper Rules: " + (customRules.isEmpty() ? "(none)" : customRules));
+                ctx.sendClientMessage("Usage: ::swap add <Action>:<Target> | list | remove <#|rule> | clear");
             }
             return true;
         }

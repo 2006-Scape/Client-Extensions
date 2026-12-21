@@ -1,7 +1,7 @@
 // @id status-orbs
 // @name Status Orbs
 // @type plugin
-// @version 1.0.8
+// @version 1.5.0
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc Displays OSRS-style Hitpoints, Prayer, Run Energy, and Special Attack orbs around the minimap.
@@ -11,12 +11,60 @@
 // @config showRun|Run Energy Orb|bool|true
 // @config showSpecial|Special Attack Orb|bool|true
 // @config showIcons|Show Orb Icons|bool|true
+// @config showRegenTimer|Show Regen Bars|bool|true
+// @config showRegenSeconds|Show Regen Seconds|bool|false
+// @config lowAlertPercent|Low Stat Alert %|int|25|0|50
+// @config pulseAlert|Pulse Low/Poisoned HP Orb|bool|true
+// @config colorBlindMode|Color-Blind Friendly Palette|bool|false
+// @config touchPadding|Touch Hit Padding (px)|int|4|0|10
 
 boolean showHitpoints = true;
 boolean showPrayer = true;
 boolean showRun = true;
 boolean showSpecial = true;
 boolean showIcons = true;
+boolean showRegenTimer = true;
+boolean showRegenSeconds = false;
+int lowAlertPercent = 25;
+boolean pulseAlert = true;
+boolean colorBlindMode = false;
+int touchPadding = 4;
+int hpRegenTicks = 0;
+int specRegenTicks = 0;
+int lastHpVal = -1;
+int lastSpecVal = -1;
+boolean poisoned = false;
+boolean wasLoggedIn = false;
+boolean pulsePhase = false;
+
+void resetRegenState() {
+    poisoned = false;
+    hpRegenTicks = 0;
+    specRegenTicks = 0;
+    lastHpVal = -1;
+    lastSpecVal = -1;
+    pulsePhase = false;
+}
+
+void onLogout() {
+    wasLoggedIn = false;
+    resetRegenState();
+}
+
+void onChatMessage(int type, String sender, String message) {
+    if (message == null) return;
+    String lower = message.toLowerCase();
+    if (lower.contains("you have been poisoned")) {
+        poisoned = true;
+    } else if (lower.contains("oh dear, you are dead")) {
+        resetRegenState();
+    } else if (lower.contains("poison has worn off")
+            || lower.contains("cures the poison")
+            || lower.contains("no longer poisoned")
+            || lower.contains("cured of poison")) {
+        poisoned = false;
+    }
+}
 
 int ORB_WIDTH = 57;
 int ORB_HEIGHT = 34;
@@ -52,11 +100,45 @@ String ICON_PRAYER = "ABAAEAA8AAAAACgQGCB4EBggEAAAAOAwOEDweICAeAAAAIAAAAD/iIiQ//
 String ICON_RUN = "ABAAEABBAAAAAAgAAAAYGBAI4CAYCOggGAjoICAQeCAYCP/o0Gj/8OBw//DYcP/w8Hj/iHg4eAAAAPAgGAj/8OB4//jwgP/46Hj/+PiI/4iAQIAAAAD/6NBY//jgWP/42Fj/8NhY//jwYP+IeDD/6Mg4//DQQP/44ED/iHAg/+jIQP/w2ED/+OhI/3hoIBAAAADwKBgI//jYQP/AqDDwUEAQuAgAAEAAAAD/+OBI/7igMP9QQBiAGBAA/+DAQP+AcCB4CAAA/+jQQP/gwDjgEBAA/1hQGFAAAAD/IBgI/8CoOMhYUBhIAAAAgCAYCP+gcBD/qHgQ/7CAGLhoSAgwAAAAcCAYCEAwIACDAIQBiQACA4IEBQaHAAEDBwiBCQoLDIYAAQ0OD4EQERIThgABDRQVFhcYGQyGAAENGoEbGhwdDIYAAQ0eH4EbICEThgAiIx6CGyQlJicohAATHSmDG4EkKissggABBC0khRskIC4vgQABDR6GGzAkMTKBAAEEHiSHGykzNAABNRokhhsfNjc4gQA5OoY7Ojw9PoMAP4cGQJIA";
 String ICON_SPEC = "ABAAEABOAAAAAAj4+PhwiIiQOAAAAAgAAABwiJCQ//D4+KhocHBAAAAI/7C4wLhgaHCoaHB4sGhwcEgAAAj/uMDIUDhASEAQEBi4YGBg8LC4wP/AyMi4WFhg//j4+EAAAABAAAAQQBAQEOi4wMj/sLi4/8jQ2KhweIBIMDAoUMCgWEAYGBj/mIBIuFhQMPCwuMhIAAAAqHB4eP+ggED/oIhQCDg4KBAICAi4YFAw/+jIeP+wsJi4WGBw//DYmP+okFAwEBgg6Ki4wPCoqJj/sJA4sHBgODgoKCDwmHhA/6CISP/AyNCgcHBwuMCgWHhgUDioaFg40LigWBAwKBiwYFg4YCAgIOCwmGD/2LhwSMCgWAjQsGD/0LBg//DIaHDowGDw0LBYgNCwYEDQsGB40LBgCJB4UEDIqFh42LBgkAABAogAAwSCAAUGB4YACAkKggAECwYMhAANgQ4PhAAMBgyCAA2BDg2GAAwGDAAQgQ4NiAAMBhESEw2KABQVDhaIABcAGBkaGxwAHR6EAB8gISITIyQGCiUmJ4MAKCkqKxaBACwtLhaEAC8wMTIzADQ1Njc4hAA5Kjo7PAA9Pj9AQUKCAENERUaFAEdFSIMASUpLhQBMTZIA";
 
-int getLevelColor(int pct) {
+int getLevelColor(int pct, boolean boosted) {
+    if (colorBlindMode) {
+        if (boosted) return 0x56b4e9;
+        if (pct >= 75) return 0xffffff;
+        if (pct >= 50) return 0xf0e442;
+        if (pct >= 25) return 0xe69f00;
+        return 0xd55e00;
+    }
+    if (boosted) return 0x00ffff;
     if (pct >= 75) return 0x00ff00;
     if (pct >= 50) return 0xffff00;
     if (pct >= 25) return 0xff8000;
     return 0xff0000;
+}
+
+void onConfigChanged(String key, Object value) {
+    if ("showHitpoints".equals(key)) {
+        showHitpoints = value != null && "true".equalsIgnoreCase(value + "");
+    } else if ("showPrayer".equals(key)) {
+        showPrayer = value != null && "true".equalsIgnoreCase(value + "");
+    } else if ("showRun".equals(key)) {
+        showRun = value != null && "true".equalsIgnoreCase(value + "");
+    } else if ("showSpecial".equals(key)) {
+        showSpecial = value != null && "true".equalsIgnoreCase(value + "");
+    } else if ("showIcons".equals(key)) {
+        showIcons = value != null && "true".equalsIgnoreCase(value + "");
+    } else if ("showRegenTimer".equals(key)) {
+        showRegenTimer = value != null && "true".equalsIgnoreCase(value + "");
+    } else if ("showRegenSeconds".equals(key)) {
+        showRegenSeconds = value != null && "true".equalsIgnoreCase(value + "");
+    } else if ("lowAlertPercent".equals(key)) {
+        lowAlertPercent = value == null ? 25 : Math.max(0, Math.min(50, value.intValue()));
+    } else if ("pulseAlert".equals(key)) {
+        pulseAlert = value != null && "true".equalsIgnoreCase(value + "");
+    } else if ("colorBlindMode".equals(key)) {
+        colorBlindMode = value != null && "true".equalsIgnoreCase(value + "");
+    } else if ("touchPadding".equals(key)) {
+        touchPadding = value == null ? 4 : Math.max(0, Math.min(10, value.intValue()));
+    }
 }
 
 void drawOrb(
@@ -120,21 +202,119 @@ void drawOrb(
         textX = x + 15;
     }
     int textY = y + 22;
-    g.drawCenteredStringShadow("" + safeCur, textX, textY, getLevelColor(pct));
+    g.drawCenteredStringShadow("" + safeCur, textX, textY, getLevelColor(pct, safeCur > safeMax));
+}
+
+void onGameTick(PluginContext ctx) {
+    if (ctx == null || !ctx.isLoggedIn()) {
+        if (wasLoggedIn) {
+            wasLoggedIn = false;
+            resetRegenState();
+        }
+        return;
+    }
+    if (!wasLoggedIn) {
+        wasLoggedIn = true;
+        resetRegenState();
+    }
+    pulsePhase = !pulsePhase;
+    int hp = ctx.getSkillLevel(SKILL_HITPOINTS);
+    int maxHp = ctx.getSkillMaxLevel(SKILL_HITPOINTS);
+    if (hp <= 0) {
+        resetRegenState();
+        return;
+    }
+    if (hp >= maxHp) {
+        hpRegenTicks = 0;
+    } else {
+        if (lastHpVal >= 0 && hp > lastHpVal) {
+            hpRegenTicks = 0;
+        } else {
+            hpRegenTicks++;
+            if (hpRegenTicks >= 100) hpRegenTicks = 0;
+        }
+    }
+    lastHpVal = hp;
+
+    int spec = ctx.getSpecialEnergy();
+    if (spec >= 100) {
+        specRegenTicks = 0;
+    } else {
+        if (lastSpecVal >= 0 && spec > lastSpecVal) {
+            specRegenTicks = 0;
+        } else {
+            specRegenTicks++;
+            if (specRegenTicks >= 50) specRegenTicks = 0;
+        }
+    }
+    lastSpecVal = spec;
+}
+
+void drawRegenBar(PluginGraphics g, int cx, int y, int ticks, int period, int rgb) {
+    if (!showRegenTimer || period <= 0 || ticks <= 0) return;
+    int barW = 18;
+    int bx = cx - (barW / 2);
+    int by = y + ORB_HEIGHT - 4;
+    int fw = (ticks * barW) / period;
+    if (fw > barW) fw = barW;
+    g.fillRect(bx, by, barW, 2, 0x000000, 180);
+    if (fw > 0) {
+        g.fillRect(bx, by, fw, 2, rgb, 230);
+    }
+    if (showRegenSeconds) {
+        int remTicks = Math.max(0, period - ticks);
+        int remSec = (remTicks * 6) / 10;
+        g.drawStringCentered(remSec + "s", cx, by - 2, rgb, true);
+    }
 }
 
 void onRenderMinimapBezel(PluginContext ctx, PluginGraphics g) {
     if (!ctx.isLoggedIn()) return;
 
     if (showHitpoints) {
-        drawOrb(g, HP_X, HP_Y, true, ctx.getSkillLevel(SKILL_HITPOINTS), ctx.getSkillMaxLevel(SKILL_HITPOINTS), 0x9b1818, false, "icon_hp", ICON_HEART);
+        int hp = ctx.getSkillLevel(SKILL_HITPOINTS);
+        int maxHp = Math.max(1, ctx.getSkillMaxLevel(SKILL_HITPOINTS));
+        if (hp <= 0) {
+            resetRegenState();
+        }
+        int hpPct = (hp * 100) / maxHp;
+        boolean lowHp = (hp > 0 && lowAlertPercent > 0 && hpPct <= lowAlertPercent);
+        boolean alertActive = lowHp || poisoned;
+        boolean glowNow = alertActive && (!pulseAlert || pulsePhase);
+        int fillColor;
+        if (poisoned) {
+            if (colorBlindMode) {
+                fillColor = glowNow ? 0xbb6bd9 : 0x8e44ad;
+            } else {
+                fillColor = glowNow ? 0x44cc44 : 0x2e8b3c;
+            }
+        } else if (lowHp) {
+            if (colorBlindMode) {
+                fillColor = glowNow ? 0xff7722 : 0xd55e00;
+            } else {
+                fillColor = glowNow ? 0xe03030 : 0x9b1818;
+            }
+        } else {
+            fillColor = colorBlindMode ? 0x0072b2 : 0x9b1818;
+        }
+        drawOrb(g, HP_X, HP_Y, true, hp, maxHp, fillColor, glowNow, "icon_hp", ICON_HEART);
+        if (hp < maxHp) {
+            int regenCol = colorBlindMode ? 0x56b4e9 : 0x66ff66;
+            drawRegenBar(g, HP_X + 41, HP_Y, hpRegenTicks, 100, regenCol);
+        }
     }
 
     if (showPrayer) {
+        int pray = ctx.getSkillLevel(SKILL_PRAYER);
+        int maxPray = Math.max(1, ctx.getSkillMaxLevel(SKILL_PRAYER));
+        int prayPct = (pray * 100) / maxPray;
+        boolean lowPray = (pray > 0 && lowAlertPercent > 0 && prayPct <= lowAlertPercent);
         boolean prayerActive = ctx.isAnyPrayerActive();
-        int fillColor = 0x248ab0;
-        if (prayerActive) fillColor = 0x36c0ec;
-        drawOrb(g, PRAYER_X, PRAYER_Y, true, ctx.getSkillLevel(SKILL_PRAYER), ctx.getSkillMaxLevel(SKILL_PRAYER), fillColor, prayerActive, "icon_pray", ICON_PRAYER);
+        int fillColor = prayerActive ? 0x36c0ec : 0x248ab0;
+        if (lowPray && !prayerActive) {
+            fillColor = 0x5577cc;
+        }
+        drawOrb(g, PRAYER_X, PRAYER_Y, true, pray, maxPray, fillColor, prayerActive || lowPray, "icon_pray", ICON_PRAYER);
     }
 
     if (showRun) {
@@ -151,11 +331,15 @@ void onRenderMinimapBezel(PluginContext ctx, PluginGraphics g) {
         int fillColor = 0x24848c;
         if (specActive) fillColor = 0x34bcc8;
         drawOrb(g, SPEC_X, SPEC_Y, false, spec, 100, fillColor, specActive, "icon_spec", ICON_SPEC);
+        if (spec < 100) {
+            drawRegenBar(g, SPEC_X + 15, SPEC_Y, specRegenTicks, 50, 0x34bcc8);
+        }
     }
 }
 
 boolean hitTest(int bezelX, int bezelY, int x, int y) {
-    return bezelX >= x && bezelX < x + ORB_WIDTH && bezelY >= y && bezelY < y + ORB_HEIGHT;
+    int pad = touchPadding;
+    return bezelX >= x - pad && bezelX < x + ORB_WIDTH + pad && bezelY >= y - pad && bezelY < y + ORB_HEIGHT + pad;
 }
 
 boolean onMinimapBezelClick(PluginContext ctx, int bezelX, int bezelY) {
