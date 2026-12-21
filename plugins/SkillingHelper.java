@@ -1,7 +1,7 @@
 // @id skilling-helper
 // @name Skilling Helper
 // @type plugin
-// @version 1.0.0
+// @version 1.0.1
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc Highlights nearby Fishing, Mining, and Woodcutting spots with live XP/hr, gather counts, idle alerts, and full-inventory warnings.
@@ -51,6 +51,14 @@ int gatheredFish = 0;
 int gatheredMine = 0;
 
 int scanTickCounter = 0;
+long lastScanMs = 0L;
+long lastPanelMs = 0L;
+long lastTickCheckMs = 0L;
+long idleSinceMs = 0L;
+int lastScanX = -1;
+int lastScanY = -1;
+String lastScanSkill = "";
+boolean forceScan = true;
 int cachedRgb = 0x00E5FF;
 List cachedSpots = null;
 Object cachedPanelRows = null;
@@ -135,6 +143,8 @@ void onConfigChanged(String key, Object value) {
         cachedRgb = getHighlightRgb();
     }
     scanTickCounter = 0;
+    forceScan = true;
+    lastPanelMs = 0L;
 }
 
 String getActiveSkill() {
@@ -178,33 +188,42 @@ void onChatMessage(int type, String sender, String message) {
         detectedSkill = "Woodcutting";
         wasWorking = true;
         idleCounter = 0;
+        idleSinceMs = 0L;
         idleAlertSent = false;
+        lastPanelMs = 0L;
     } else if (m.contains("you swing your axe")) {
         detectedSkill = "Woodcutting";
         wasWorking = true;
         idleCounter = 0;
+        idleSinceMs = 0L;
         idleAlertSent = false;
     } else if (m.contains("you manage to mine") || m.contains("you get some ") && m.contains("ore")) {
         gatheredMine++;
         detectedSkill = "Mining";
         wasWorking = true;
         idleCounter = 0;
+        idleSinceMs = 0L;
         idleAlertSent = false;
+        lastPanelMs = 0L;
     } else if (m.contains("you swing your pick")) {
         detectedSkill = "Mining";
         wasWorking = true;
         idleCounter = 0;
+        idleSinceMs = 0L;
         idleAlertSent = false;
     } else if (m.contains("you catch a ") || m.contains("you catch some ")) {
         gatheredFish++;
         detectedSkill = "Fishing";
         wasWorking = true;
         idleCounter = 0;
+        idleSinceMs = 0L;
         idleAlertSent = false;
+        lastPanelMs = 0L;
     } else if (m.contains("you cast out") || m.contains("you attempt to catch")) {
         detectedSkill = "Fishing";
         wasWorking = true;
         idleCounter = 0;
+        idleSinceMs = 0L;
         idleAlertSent = false;
     }
 }
@@ -212,6 +231,7 @@ void onChatMessage(int type, String sender, String message) {
 void onAnimationChanged(PluginContext c, int animId) {
     if (animId > 0) {
         idleCounter = 0;
+        idleSinceMs = 0L;
         idleAlertSent = false;
     }
 }
@@ -366,6 +386,12 @@ void onGameTick(PluginContext c) {
         return;
     }
 
+    long now = System.currentTimeMillis();
+    if (!forceScan && (now - lastTickCheckMs) < 250L) {
+        return;
+    }
+    lastTickCheckMs = now;
+
     if (sessionStartMs == 0L) {
         resetSession(c);
     }
@@ -386,23 +412,37 @@ void onGameTick(PluginContext c) {
 
     if (!skill.isEmpty() && wasWorking) {
         if (c.isPlayerIdle()) {
-            idleCounter++;
-            if (idleAlert && !idleAlertSent && idleCounter >= idleTicks) {
+            if (idleSinceMs == 0L) {
+                idleSinceMs = now;
+            }
+            if (idleAlert && !idleAlertSent && (now - idleSinceMs) >= ((long) idleTicks * 600L)) {
                 idleAlertSent = true;
                 c.sendClientMessage("[Skilling] You are now idle (" + skill + ").");
             }
         } else {
+            idleSinceMs = 0L;
             idleCounter = 0;
             idleAlertSent = false;
         }
     }
 
-    scanTickCounter++;
-    if (cachedSpots == null || scanTickCounter >= 2) {
-        scanTickCounter = 0;
+    int px = c.getPlayerX();
+    int py = c.getPlayerY();
+    boolean movedFar = lastScanX < 0 || Math.abs(px - lastScanX) >= 3 || Math.abs(py - lastScanY) >= 3;
+    boolean skillChanged = !skill.equals(lastScanSkill);
+    if (forceScan || cachedSpots == null || skillChanged || movedFar || (now - lastScanMs) >= 1200L) {
+        forceScan = false;
+        lastScanMs = now;
+        lastScanX = px;
+        lastScanY = py;
+        lastScanSkill = skill;
         rebuildSpots(c, skill);
     }
-    rebuildPanelRows(c, skill);
+
+    if (cachedPanelRows == null || skillChanged || (now - lastPanelMs) >= 500L) {
+        lastPanelMs = now;
+        rebuildPanelRows(c, skill);
+    }
 }
 
 void onRenderOverlay(PluginContext c, PluginGraphics g) {
@@ -445,25 +485,29 @@ boolean onCommand(String command, String args) {
     }
     if ("wc".equals(arg) || "woodcutting".equals(arg)) {
         mode = "Woodcutting";
-        scanTickCounter = 0;
+        forceScan = true;
+        lastPanelMs = 0L;
         if (ctx != null) ctx.sendClientMessage("[Skilling] Mode: Woodcutting");
         return true;
     }
     if ("mine".equals(arg) || "mining".equals(arg)) {
         mode = "Mining";
-        scanTickCounter = 0;
+        forceScan = true;
+        lastPanelMs = 0L;
         if (ctx != null) ctx.sendClientMessage("[Skilling] Mode: Mining");
         return true;
     }
     if ("fish".equals(arg) || "fishing".equals(arg)) {
         mode = "Fishing";
-        scanTickCounter = 0;
+        forceScan = true;
+        lastPanelMs = 0L;
         if (ctx != null) ctx.sendClientMessage("[Skilling] Mode: Fishing");
         return true;
     }
     if ("auto".equals(arg)) {
         mode = "Auto";
-        scanTickCounter = 0;
+        forceScan = true;
+        lastPanelMs = 0L;
         if (ctx != null) ctx.sendClientMessage("[Skilling] Mode: Auto");
         return true;
     }
