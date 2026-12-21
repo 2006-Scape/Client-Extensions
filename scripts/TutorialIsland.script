@@ -1,6 +1,6 @@
 // @name Tutorial Island
 // @author 2006Scape
-// @version 1.3.4
+// @version 1.3.5
 // @minApi 1.0.0
 // @desc Completes Tutorial Island (varp 281 stages 0..1000) automatically to Lumbridge.
 // @type script
@@ -621,8 +621,8 @@ int loop(ctx) {
         return 900;
     }
 
-    // Stage 440 / 470: Melee Giant rat
-    if (stage == 440 || stage == 470) {
+    // Stage 440: Melee Giant rat
+    if (stage == 440) {
         if (ctx.isPlayerInCombat()) {
             script.setStatus("Fighting Giant rat (melee)");
             return 900;
@@ -654,6 +654,34 @@ int loop(ctx) {
             return 1200;
         }
         ctx.walkToSmart(3111, 9518);
+        return 1200;
+    }
+
+    // Stage 470: Exit rat cage and talk to Combat Instructor
+    if (stage == 470) {
+        PluginContext.NpcWrapper instr = ctx.findNearestNpc("Combat Instructor");
+        if (instr != null && ctx.canReach(instr)) {
+            script.setStatus("Talking to Combat Instructor");
+            ctx.interactNpc(instr, "Talk-to");
+            return 1000;
+        }
+        script.setStatus("Exiting rat cage gate");
+        PluginContext.SceneObjectWrapper gate = null;
+        List objs = ctx.getSceneObjects(16);
+        if (objs != null) {
+            for (Object obj : objs) {
+                PluginContext.SceneObjectWrapper so = obj;
+                if (so != null && (so.id == 3022 || so.id == 3021)) {
+                    gate = so;
+                    break;
+                }
+            }
+        }
+        if (gate != null && gate.getDistance() <= 3) {
+            ctx.interactObject(gate, "Open");
+            return 1200;
+        }
+        ctx.walkToSmart(3110, 9518);
         return 1200;
     }
 
