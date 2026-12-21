@@ -1,6 +1,6 @@
 // @name Tutorial Island
 // @author 2006Scape
-// @version 1.4.7
+// @version 1.4.8
 // @minApi 1.0.0
 // @desc Completes Tutorial Island (varp 281 stages 0..1000) automatically to Lumbridge.
 // @type script
@@ -631,13 +631,17 @@ int loop(ctx) {
         String t1 = ctx.getWidgetText(6180);
         String t2 = ctx.getWidgetText(6181);
         String dlg = ((t1 == null ? "" : t1) + " " + (t2 == null ? "" : t2)).toLowerCase();
-        boolean insideByPrompt = dlg.contains("attacking") || dlg.contains("select the attack option");
+        boolean insideByPrompt = (px <= 3110) && (dlg.contains("attacking") || dlg.contains("select the attack option"));
         if (rat != null && (insideByPrompt || ctx.canReach(rat) || (px <= 3110 && py >= 9516))) {
             script.setStatus("Fighting Giant rat (melee)");
             ctx.interactNpc(rat, "Attack");
             return 1200;
         }
         script.setStatus("Opening rat cage gate");
+        if (px != 3111 || (py != 9518 && py != 9519)) {
+            ctx.walkToSmart(3111, 9518);
+            return 1200;
+        }
         PluginContext.SceneObjectWrapper gate = null;
         List objs = ctx.getSceneObjects(16);
         if (objs != null) {
@@ -650,11 +654,7 @@ int loop(ctx) {
             }
         }
         if (gate != null) {
-            if (gate.getDistance() <= 3) {
-                ctx.interactObject(gate, "Open");
-                return 1200;
-            }
-            ctx.walkToSmart(3111, 9518);
+            ctx.interactObject(gate, "Open");
             return 1200;
         }
         ctx.walkToSmart(3111, 9518);
