@@ -1,6 +1,6 @@
 // @name Tutorial Island
 // @author 2006Scape
-// @version 1.1.1
+// @version 1.2.0
 // @minApi 1.0.0
 // @desc Completes Tutorial Island (varp 281 stages 0..1000) automatically to Lumbridge.
 // @type script
@@ -73,10 +73,12 @@ boolean handleDialogue(ctx, int stage) {
 
 int findInv(ctx, String needle) {
     String lower = needle.toLowerCase();
-    for (int i = 0; i < 28; i++) {
-        String name = ctx.getInventoryItemName(i);
-        if (name != null && name.toLowerCase().contains(lower)) {
-            return i;
+    List items = ctx.getInventoryItems();
+    if (items == null) return -1;
+    for (Object obj : items) {
+        PluginContext.InventoryItemWrapper item = obj;
+        if (item != null && item.name != null && item.name.toLowerCase().contains(lower)) {
+            return item.slot;
         }
     }
     return -1;
@@ -210,7 +212,7 @@ int loop(ctx) {
     // Stage 30: Chop tree
     if (stage == 30) {
         script.setStatus("Chopping tree");
-        if (ctx.isPlayerAnimating()) {
+        if (ctx.getPlayerAnim() != -1) {
             waitPromptTicks = 0;
             return 800;
         }
@@ -247,7 +249,7 @@ int loop(ctx) {
     // Stage 70: Fish shrimp
     if (stage == 70) {
         script.setStatus("Fishing shrimp");
-        if (ctx.isPlayerAnimating()) {
+        if (ctx.getPlayerAnim() != -1) {
             waitPromptTicks = 0;
             return 900;
         }
@@ -365,7 +367,9 @@ int loop(ctx) {
     // Stage 190: Turn Run on
     if (stage == 190) {
         script.setStatus("Enabling Run");
-        ctx.setRun(true);
+        if (!ctx.isRunEnabled()) {
+            ctx.toggleRun();
+        }
         return 900;
     }
 
@@ -458,7 +462,7 @@ int loop(ctx) {
     // Stage 300 / 315: Mine Tin
     if (stage == 300 || stage == 315) {
         script.setStatus("Mining Tin rock");
-        if (ctx.isPlayerAnimating()) {
+        if (ctx.getPlayerAnim() != -1) {
             waitPromptTicks = 0;
             return 900;
         }
@@ -480,7 +484,7 @@ int loop(ctx) {
     // Stage 310: Mine Copper
     if (stage == 310) {
         script.setStatus("Mining Copper rock");
-        if (ctx.isPlayerAnimating()) {
+        if (ctx.getPlayerAnim() != -1) {
             waitPromptTicks = 0;
             return 900;
         }
