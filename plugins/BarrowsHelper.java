@@ -1,7 +1,7 @@
 // @id barrows-helper
 // @name Barrows Helper
 // @type plugin
-// @version 1.5.0
+// @version 1.6.0
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Barrows Helper with brother kill checklist, dig mound highlights, crypt navigation, prayer hints, and chest tracking.
@@ -67,6 +67,13 @@ String[] BROTHER_NAMES = {
 void onStart(PluginContext ctx) {
     pluginActive = true;
     cachedRgb = getHighlightRgb();
+    if (ctx != null) {
+        try {
+            chestsLooted = Integer.parseInt(ctx.getPluginData("barrows-helper", "chestsLooted", "0"));
+        } catch (Exception ignored) {
+            chestsLooted = 0;
+        }
+    }
     resetRun();
 }
 
@@ -130,6 +137,9 @@ boolean onCommand(String command, String args) {
         }
         if ("done".equals(lower)) {
             chestsLooted++;
+            if (ctx != null) {
+                ctx.setPluginData("barrows-helper", "chestsLooted", chestsLooted + "");
+            }
             resetRun();
             return true;
         }
@@ -175,6 +185,9 @@ void onChatMessage(int type, String sender, String message) {
     } else if (m.contains("open the chest") || m.contains("barrows chest") || m.contains("you find a")) {
         if (getKillCount() >= 5) {
             chestsLooted++;
+            if (ctx != null) {
+                ctx.setPluginData("barrows-helper", "chestsLooted", chestsLooted + "");
+            }
             if (autoResetOnChest) {
                 resetRun();
             }

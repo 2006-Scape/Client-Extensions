@@ -321,6 +321,12 @@ void onGroundItemSpawned(PluginContext.GroundItemWrapper item) {
     spawnTimesMs[key] = System.currentTimeMillis();
 }
 
+void onGroundItemDespawned(PluginContext c, int itemId, int worldX, int worldY, int plane) {
+    String key = itemId + ":" + worldX + ":" + worldY + ":" + plane;
+    spawnTimesMs.remove(key);
+    hasValidSig = false;
+}
+
 boolean shouldComeBefore(Map a, Map b) {
     boolean hlA = toBool(a.get("isHighlighted"));
     boolean hlB = toBool(b.get("isHighlighted"));

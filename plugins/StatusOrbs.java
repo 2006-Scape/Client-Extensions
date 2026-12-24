@@ -1,7 +1,7 @@
 // @id status-orbs
 // @name Status Orbs
 // @type plugin
-// @version 1.5.0
+// @version 1.6.0
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc Displays OSRS-style Hitpoints, Prayer, Run Energy, and Special Attack orbs around the minimap.
@@ -205,7 +205,7 @@ void drawOrb(
     g.drawCenteredStringShadow("" + safeCur, textX, textY, getLevelColor(pct, safeCur > safeMax));
 }
 
-void onGameTick(PluginContext ctx) {
+void onServerTick(PluginContext ctx) {
     if (ctx == null || !ctx.isLoggedIn()) {
         if (wasLoggedIn) {
             wasLoggedIn = false;
@@ -264,7 +264,7 @@ void drawRegenBar(PluginGraphics g, int cx, int y, int ticks, int period, int rg
     if (showRegenSeconds) {
         int remTicks = Math.max(0, period - ticks);
         int remSec = (remTicks * 6) / 10;
-        g.drawStringCentered(remSec + "s", cx, by - 2, rgb, true);
+        g.drawCenteredStringShadow(remSec + "s", cx, by - 2, rgb);
     }
 }
 

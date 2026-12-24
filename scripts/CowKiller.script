@@ -272,22 +272,22 @@ int handlePastureGateIfClosed(ctx) {
         Object gates = ctx.objects(15).named("Gate").hasAction("Open").all();
         Object bestGate = null;
         int bestDist = 999999;
-        for (Object g : gates) {
-            if (g != null && !PluginContext.isOpenGateOrDoor(g)) {
-                boolean gateReachable = g.getDistance() <= 1
-                        || ctx.canReach(g.worldX, g.worldY, 16, false)
-                        || ctx.canReach(g.worldX + 1, g.worldY, 16, false)
-                        || ctx.canReach(g.worldX - 1, g.worldY, 16, false)
-                        || ctx.canReach(g.worldX, g.worldY + 1, 16, false)
-                        || ctx.canReach(g.worldX, g.worldY - 1, 16, false);
+        for (Object gate : gates) {
+            if (gate != null && !PluginContext.isOpenGateOrDoor(gate)) {
+                boolean gateReachable = gate.getDistance() <= 1
+                        || ctx.canReach(gate.worldX, gate.worldY, 16, false)
+                        || ctx.canReach(gate.worldX + 1, gate.worldY, 16, false)
+                        || ctx.canReach(gate.worldX - 1, gate.worldY, 16, false)
+                        || ctx.canReach(gate.worldX, gate.worldY + 1, 16, false)
+                        || ctx.canReach(gate.worldX, gate.worldY - 1, 16, false);
                 if (gateReachable) {
-                    int dAnchor = Math.max(Math.abs(g.worldX - anchorX), Math.abs(g.worldY - anchorY));
-                    int dPasture = Math.max(Math.abs(g.worldX - 3253), Math.abs(g.worldY - 3267));
+                    int dAnchor = Math.max(Math.abs(gate.worldX - anchorX), Math.abs(gate.worldY - anchorY));
+                    int dPasture = Math.max(Math.abs(gate.worldX - 3253), Math.abs(gate.worldY - 3267));
                     if (dAnchor <= 18 || dPasture <= 8) {
-                        int d = g.getDistance();
+                        int d = gate.getDistance();
                         if (d < bestDist) {
                             bestDist = d;
-                            bestGate = g;
+                            bestGate = gate;
                         }
                     }
                 }

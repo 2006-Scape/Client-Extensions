@@ -1,7 +1,7 @@
 // @id skilling-helper
 // @name Skilling Helper
 // @type plugin
-// @version 1.0.3
+// @version 1.1.0
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc Highlights nearby Fishing, Mining, and Woodcutting spots with live XP/hr, gather counts, idle alerts, and full-inventory warnings.
@@ -230,11 +230,38 @@ void onChatMessage(int type, String sender, String message) {
     }
 }
 
+void onSkillUpdate(PluginContext c, int skillId, int xp, int level) {
+    if (skillId == SKILL_WOODCUTTING) {
+        if (startXpWc < 0) startXpWc = xp;
+        else if (xp > startXpWc) { detectedSkill = "Woodcutting"; lastPanelMs = 0L; }
+    } else if (skillId == SKILL_FISHING) {
+        if (startXpFish < 0) startXpFish = xp;
+        else if (xp > startXpFish) { detectedSkill = "Fishing"; lastPanelMs = 0L; }
+    } else if (skillId == SKILL_MINING) {
+        if (startXpMine < 0) startXpMine = xp;
+        else if (xp > startXpMine) { detectedSkill = "Mining"; lastPanelMs = 0L; }
+    }
+}
+
 void onAnimationChanged(PluginContext c, int animId) {
     if (animId > 0) {
         idleCounter = 0;
         idleSinceMs = 0L;
         idleAlertSent = false;
+    }
+}
+
+void onObjectDespawned(PluginContext c, int worldX, int worldY, int plane, int type) {
+    if (c == null || !c.isLoggedIn()) return;
+    if (Math.abs(worldX - c.getPlayerX()) <= maxDistance && Math.abs(worldY - c.getPlayerY()) <= maxDistance) {
+        lastScanMs = 0L;
+    }
+}
+
+void onObjectSpawned(PluginContext c, int objectId, int worldX, int worldY, int plane, int type) {
+    if (c == null || !c.isLoggedIn()) return;
+    if (Math.abs(worldX - c.getPlayerX()) <= maxDistance && Math.abs(worldY - c.getPlayerY()) <= maxDistance) {
+        lastScanMs = 0L;
     }
 }
 
@@ -290,7 +317,7 @@ void rebuildSpots(PluginContext c, String skill) {
             }
         }
     } else {
-        List objs = c.getSceneObjects(maxDistance);
+        List objs = c.getInteractiveObjects(maxDistance);
         if (objs != null) {
             boolean wantWc = "Woodcutting".equals(skill);
             for (Object obj : objs) {

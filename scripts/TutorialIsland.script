@@ -1,6 +1,6 @@
 // @name Tutorial Island
 // @author 2006Scape
-// @version 1.4.9
+// @version 1.5.0
 // @minApi 1.0.0
 // @desc Completes Tutorial Island (varp 281 stages 0..1000) automatically to Lumbridge.
 // @type script
@@ -46,6 +46,14 @@ void onStop(ctx) {
     }
 }
 
+void onVarpChanged(ctx, int varpId, int oldValue, int newValue) {
+    if (varpId == VARP_STAGE && newValue != oldValue) {
+        stuckCount = 0;
+        lastStage = newValue;
+        script.setStatus("Stage " + newValue);
+    }
+}
+
 boolean handleDialogue(ctx, int stage) {
     if (!ctx.isDialogueOpen()) {
         return false;
@@ -70,16 +78,7 @@ boolean handleDialogue(ctx, int stage) {
 }
 
 int findInv(ctx, String needle) {
-    String lower = needle.toLowerCase();
-    List items = ctx.getInventoryItems();
-    if (items == null) return -1;
-    for (Object obj : items) {
-        PluginContext.InventoryItemWrapper item = obj;
-        if (item != null && item.name != null && item.name.toLowerCase().contains(lower)) {
-            return item.slot;
-        }
-    }
-    return -1;
+    return ctx.getInventorySlotByName(needle);
 }
 
 boolean talkNpc(ctx, String name) {
@@ -95,28 +94,13 @@ boolean talkNpc(ctx, String name) {
 
 boolean useObjNear(ctx, String name, String action, int wx, int wy) {
     if (wx > 0 && wy > 0) {
-        List objs = ctx.getSceneObjects(16);
-        if (objs != null) {
-            PluginContext.SceneObjectWrapper best = null;
-            int bestTargetDist = 999;
-            String nameLower = name.toLowerCase();
-            for (Object obj : objs) {
-                PluginContext.SceneObjectWrapper so = obj;
-                if (so == null || so.name == null) continue;
-                if (!so.name.toLowerCase().contains(nameLower)) continue;
-                int d = Math.abs(so.worldX - wx) + Math.abs(so.worldY - wy);
-                if (d <= 2 && d < bestTargetDist) {
-                    bestTargetDist = d;
-                    best = so;
-                }
+        PluginContext.SceneObjectWrapper best = ctx.findObjectNear(name, wx, wy, 2);
+        if (best != null) {
+            if (best.getDistance() > 10) {
+                ctx.walkToSmart(wx, wy);
+                return true;
             }
-            if (best != null) {
-                if (best.getDistance() > 10) {
-                    ctx.walkToSmart(wx, wy);
-                    return true;
-                }
-                return ctx.interactObject(best, action);
-            }
+            return ctx.interactObject(best, action);
         }
         ctx.walkToSmart(wx, wy);
         return true;
@@ -129,9 +113,7 @@ boolean useObjNear(ctx, String name, String action, int wx, int wy) {
 }
 
 boolean isWaitingChatbox(ctx) {
-    String t1 = ctx.getWidgetText(6180);
-    String t2 = ctx.getWidgetText(6181);
-    String combined = ((t1 == null ? "" : t1) + " " + (t2 == null ? "" : t2)).toLowerCase();
+    String combined = ctx.getChatboxText().toLowerCase();
     return combined.contains("please wait") || combined.contains("attempting to");
 }
 
@@ -628,9 +610,7 @@ int loop(ctx) {
             return 900;
         }
         PluginContext.NpcWrapper rat = ctx.findNearestNpc("Giant rat");
-        String t1 = ctx.getWidgetText(6180);
-        String t2 = ctx.getWidgetText(6181);
-        String dlg = ((t1 == null ? "" : t1) + " " + (t2 == null ? "" : t2)).toLowerCase();
+        String dlg = ctx.getChatboxText().toLowerCase();
         boolean insideByPrompt = (px <= 3110) && (dlg.contains("attacking") || dlg.contains("select the attack option"));
         if (rat != null && (insideByPrompt || ctx.canReach(rat) || (px <= 3110 && py >= 9516))) {
             script.setStatus("Fighting Giant rat (melee)");
