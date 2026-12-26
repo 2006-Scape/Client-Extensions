@@ -1,6 +1,6 @@
 // @name Tutorial Island
 // @author 2006Scape
-// @version 1.5.0
+// @version 1.6.0
 // @minApi 1.0.0
 // @desc Completes Tutorial Island (varp 281 stages 0..1000) automatically to Lumbridge.
 // @type script
@@ -14,6 +14,12 @@ int stuckCount = 0;
 int lastX = -1;
 int lastY = -1;
 int waitPromptTicks = 0;
+int hintType = 0;
+int hintX = -1;
+int hintY = -1;
+Object cachedOverlayRows = null;
+int cachedOverlayStage = -1;
+String cachedOverlayStatus = "";
 
 int VARP_STAGE = 281;
 int SPELL_WIND_STRIKE = 1152;
@@ -34,6 +40,12 @@ void onConfigChanged(key, value) {
 void onStart(ctx) {
     lastStage = -1;
     stuckCount = 0;
+    hintType = 0;
+    hintX = -1;
+    hintY = -1;
+    cachedOverlayRows = null;
+    cachedOverlayStage = -1;
+    cachedOverlayStatus = "";
     script.setStatus("Starting Tutorial Island...");
     if (ctx != null) {
         ctx.sendClientMessage("[Tutorial Island] Script started.");
@@ -41,9 +53,23 @@ void onStart(ctx) {
 }
 
 void onStop(ctx) {
+    cachedOverlayRows = null;
+    cachedOverlayStage = -1;
+    cachedOverlayStatus = "";
     if (ctx != null) {
         ctx.sendClientMessage("[Tutorial Island] Script stopped.");
     }
+}
+
+void onDisconnect(ctx) {
+    hintType = 0;
+    hintX = -1;
+    hintY = -1;
+    waitPromptTicks = 0;
+    stuckCount = 0;
+    cachedOverlayRows = null;
+    cachedOverlayStage = -1;
+    cachedOverlayStatus = "";
 }
 
 void onVarpChanged(ctx, int varpId, int oldValue, int newValue) {
@@ -52,6 +78,26 @@ void onVarpChanged(ctx, int varpId, int oldValue, int newValue) {
         lastStage = newValue;
         script.setStatus("Stage " + newValue);
     }
+}
+
+void onDialogOpened(ctx, dialogId) {
+    waitPromptTicks = 0;
+}
+
+void onPlayerMoved(ctx, oldX, oldY, newX, newY, plane) {
+    stuckCount = 0;
+    lastX = newX;
+    lastY = newY;
+}
+
+void onNpcDeath(ctx, npc) {
+    waitPromptTicks = 0;
+}
+
+void onHintArrowChanged(ctx, type, worldX, worldY, entityIndex) {
+    hintType = type;
+    hintX = worldX;
+    hintY = worldY;
 }
 
 boolean handleDialogue(ctx, int stage) {
@@ -859,8 +905,29 @@ void onRenderOverlay(ctx, g) {
     if (!showOverlay || ctx == null || g == null || !ctx.isLoggedIn()) return;
     int stage = ctx.getVarp(VARP_STAGE);
     if (stage >= 1000) return;
-    List rows = ctx.createList();
-    rows.add("Stage (varp 281): " + stage);
-    rows.add(script.getStatus());
-    g.drawOverlayPanel("Top Left", 200, "Tutorial Island", rows);
+    if (hintType == 2 && hintX > 0 && hintY > 0) {
+        g.drawTileFill(hintX, hintY, 0xffff00, 55, 0xffff00);
+    }
+    String st = script.getStatus();
+    if (cachedOverlayRows == null || stage != cachedOverlayStage || !st.equals(cachedOverlayStatus)) {
+        List rows = ctx.createList();
+        rows.add("Stage (varp 281): " + stage);
+        rows.add(st);
+        cachedOverlayRows = rows;
+        cachedOverlayStage = stage;
+        cachedOverlayStatus = st;
+    }
+    g.drawOverlayPanel("Top Left", 200, "Tutorial Island", cachedOverlayRows);
+}
+
+void onRenderMinimap(ctx, g) {
+    if (ctx == null || g == null || !ctx.isLoggedIn()) return;
+    if (hintType == 2 && hintX > 0 && hintY > 0) {
+        g.drawMinimapDot(hintX, hintY, 0xffff00);
+    } else if (hintType == 1) {
+        Object hNpc = ctx.getHintArrowNpc();
+        if (hNpc != null) {
+            g.drawMinimapDot(hNpc.worldX, hNpc.worldY, 0xffff00);
+        }
+    }
 }

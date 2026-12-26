@@ -1,7 +1,7 @@
 // @id status-orbs
 // @name Status Orbs
 // @type plugin
-// @version 1.6.0
+// @version 1.7.0
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc Displays OSRS-style Hitpoints, Prayer, Run Energy, and Special Attack orbs around the minimap.
@@ -33,12 +33,10 @@ int hpRegenTicks = 0;
 int specRegenTicks = 0;
 int lastHpVal = -1;
 int lastSpecVal = -1;
-boolean poisoned = false;
 boolean wasLoggedIn = false;
 boolean pulsePhase = false;
 
 void resetRegenState() {
-    poisoned = false;
     hpRegenTicks = 0;
     specRegenTicks = 0;
     lastHpVal = -1;
@@ -51,19 +49,13 @@ void onLogout() {
     resetRegenState();
 }
 
-void onChatMessage(int type, String sender, String message) {
-    if (message == null) return;
-    String lower = message.toLowerCase();
-    if (lower.contains("you have been poisoned")) {
-        poisoned = true;
-    } else if (lower.contains("oh dear, you are dead")) {
-        resetRegenState();
-    } else if (lower.contains("poison has worn off")
-            || lower.contains("cures the poison")
-            || lower.contains("no longer poisoned")
-            || lower.contains("cured of poison")) {
-        poisoned = false;
-    }
+void onDisconnect(PluginContext ctx) {
+    wasLoggedIn = false;
+    resetRegenState();
+}
+
+void onPlayerDeath(PluginContext ctx) {
+    resetRegenState();
 }
 
 int ORB_WIDTH = 57;
@@ -254,13 +246,9 @@ void drawRegenBar(PluginGraphics g, int cx, int y, int ticks, int period, int rg
     if (!showRegenTimer || period <= 0 || ticks <= 0) return;
     int barW = 18;
     int bx = cx - (barW / 2);
-    int by = y + ORB_HEIGHT - 4;
-    int fw = (ticks * barW) / period;
-    if (fw > barW) fw = barW;
-    g.fillRect(bx, by, barW, 2, 0x000000, 180);
-    if (fw > 0) {
-        g.fillRect(bx, by, fw, 2, rgb, 230);
-    }
+    int by = y + ORB_HEIGHT - 5;
+    double frac = (ticks * 1.0) / period;
+    g.drawProgressBar(bx, by, barW, 4, frac, rgb, 0x151310, 0x000000);
     if (showRegenSeconds) {
         int remTicks = Math.max(0, period - ticks);
         int remSec = (remTicks * 6) / 10;
@@ -278,11 +266,12 @@ void onRenderMinimapBezel(PluginContext ctx, PluginGraphics g) {
             resetRegenState();
         }
         int hpPct = (hp * 100) / maxHp;
+        boolean poisonedNow = ctx.isPoisoned();
         boolean lowHp = (hp > 0 && lowAlertPercent > 0 && hpPct <= lowAlertPercent);
-        boolean alertActive = lowHp || poisoned;
+        boolean alertActive = lowHp || poisonedNow;
         boolean glowNow = alertActive && (!pulseAlert || pulsePhase);
         int fillColor;
-        if (poisoned) {
+        if (poisonedNow) {
             if (colorBlindMode) {
                 fillColor = glowNow ? 0xbb6bd9 : 0x8e44ad;
             } else {
@@ -305,8 +294,8 @@ void onRenderMinimapBezel(PluginContext ctx, PluginGraphics g) {
     }
 
     if (showPrayer) {
-        int pray = ctx.getSkillLevel(SKILL_PRAYER);
-        int maxPray = Math.max(1, ctx.getSkillMaxLevel(SKILL_PRAYER));
+        int pray = ctx.getPrayerPoints();
+        int maxPray = Math.max(1, ctx.getMaxPrayerPoints());
         int prayPct = (pray * 100) / maxPray;
         boolean lowPray = (pray > 0 && lowAlertPercent > 0 && prayPct <= lowAlertPercent);
         boolean prayerActive = ctx.isAnyPrayerActive();

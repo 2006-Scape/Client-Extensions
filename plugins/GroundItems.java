@@ -1,7 +1,7 @@
 // @id ground-items
 // @name Ground Items
 // @type plugin
-// @version 1.5.1
+// @version 1.6.0
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style ground item labels, price tiers, lootbeams, and tile collapsing.
@@ -21,6 +21,7 @@
 // @config highlightColor|Highlight Color|choice|Magenta|Magenta,Cyan,Gold,Pink,Red
 // @config showMinimapDots|Show Minimap Dots|bool|true
 // @config deprioritizeHidden|Deprioritize Hidden|bool|true
+// @config altShowHidden|Hold Alt to Reveal Hidden|bool|true
 // @config minValueToShow|Min Value To Show (gp)|int|0|0|10000000
 // @config maxDistance|Max Distance|int|20|5|32
 // @config maxItemsPerTile|Max Labels Per Tile|int|8|1|20
@@ -43,6 +44,8 @@ String lootbeamMode = "Both";
 String highlightColor = "Magenta";
 boolean showMinimapDots = true;
 boolean deprioritizeHidden = true;
+boolean altShowHidden = true;
+boolean lastAltState = false;
 
 String highlightedItems = "clue scroll*, *whip, rune *, dragon *, dark bow";
 String hiddenItems = "vial, empty vial, ashes, pot, jug, bucket, bones";
@@ -72,6 +75,8 @@ List cachedTiles = null;
 long lastCacheMs = 0;
 long lastGroundSig = 0;
 boolean hasValidSig = false;
+int lastBuildX = -9999;
+int lastBuildY = -9999;
 Map spawnTimesMs = new HashMap();
 long DESPAWN_MS = 180000L;
 
@@ -145,6 +150,8 @@ void onConfigChanged(String key, Object value) {
         showMinimapDots = toBool(value);
     } else if ("deprioritizeHidden".equals(key)) {
         deprioritizeHidden = toBool(value);
+    } else if ("altShowHidden".equals(key)) {
+        altShowHidden = toBool(value);
     } else if ("minValueToShow".equals(key)) {
         minValueToShow = Math.max(0, toInt(value, 0));
     } else if ("maxDistance".equals(key)) {
@@ -319,12 +326,43 @@ void onGroundItemSpawned(PluginContext.GroundItemWrapper item) {
     if (item == null) return;
     String key = item.id + ":" + item.worldX + ":" + item.worldY + ":" + item.plane;
     spawnTimesMs[key] = System.currentTimeMillis();
+    hasValidSig = false;
+}
+
+void onPlayerMoved(PluginContext c, int oldX, int oldY, int newX, int newY, int plane) {
+    if (Math.abs(newX - lastBuildX) >= 2 || Math.abs(newY - lastBuildY) >= 2) {
+        hasValidSig = false;
+    }
+}
+
+void onDisconnect(PluginContext c) {
+    cachedTiles = null;
+    spawnTimesMs = new HashMap();
+    hasValidSig = false;
+    lastCacheMs = 0;
+    lastAltState = false;
+    lastBuildX = -9999;
+    lastBuildY = -9999;
 }
 
 void onGroundItemDespawned(PluginContext c, int itemId, int worldX, int worldY, int plane) {
     String key = itemId + ":" + worldX + ":" + worldY + ":" + plane;
     spawnTimesMs.remove(key);
     hasValidSig = false;
+}
+
+void onGroundItemQuantityChanged(PluginContext c, int itemId, int oldAmount, int newAmount, int worldX, int worldY, int plane) {
+    String key = itemId + ":" + worldX + ":" + worldY + ":" + plane;
+    spawnTimesMs[key] = System.currentTimeMillis();
+    hasValidSig = false;
+}
+
+void onPlaneChanged(PluginContext c, int oldPlane, int newPlane) {
+    invalidateCache();
+}
+
+void onRegionChanged(PluginContext c, int regionX, int regionY) {
+    invalidateCache();
 }
 
 boolean shouldComeBefore(Map a, Map b) {
@@ -362,6 +400,8 @@ void rebuildGroundItemsCache(PluginContext c) {
     if (rawItems == null || rawItems.isEmpty()) {
         cachedTiles = new ArrayList();
         lastGroundSig = c.getGroundItemsSignature(maxDistance);
+        lastBuildX = c.getPlayerX();
+        lastBuildY = c.getPlayerY();
         hasValidSig = true;
         lastCacheMs = System.currentTimeMillis();
         return;
@@ -373,15 +413,18 @@ void rebuildGroundItemsCache(PluginContext c) {
     Map tileYMap = new HashMap();
 
     long nowMs = System.currentTimeMillis();
+    boolean revealHidden = altShowHidden && c.isAltDown();
     Map activeSpawnKeys = new HashMap();
     for (Object rawObj : rawItems) {
         PluginContext.GroundItemWrapper raw = rawObj;
-        if (raw.getDistance() > maxDistance || isItemHidden(raw.name)) continue;
+        if (raw.getDistance() > maxDistance) continue;
+        boolean hidden = isItemHidden(raw.name);
+        if (hidden && !revealHidden) continue;
 
         boolean isHl = isItemHighlighted(raw.name);
         long sortValue = "High Alch".equals(priceMode) ? raw.totalHighAlchValue : raw.totalValue;
-        if (!isHl && minValueToShow > 0 && sortValue < minValueToShow) continue;
-        int color = getItemColor(sortValue, isHl);
+        if (!hidden && !isHl && minValueToShow > 0 && sortValue < minValueToShow) continue;
+        int color = hidden ? 0x888888 : getItemColor(sortValue, isHl);
         String tileKey = raw.worldX + "," + raw.worldY;
         String spawnKey = raw.id + ":" + raw.worldX + ":" + raw.worldY + ":" + raw.plane;
         activeSpawnKeys[spawnKey] = true;
@@ -531,6 +574,8 @@ void rebuildGroundItemsCache(PluginContext c) {
     }
     cachedTiles = builtTiles;
     lastGroundSig = c.getGroundItemsSignature(maxDistance);
+    lastBuildX = c.getPlayerX();
+    lastBuildY = c.getPlayerY();
     hasValidSig = true;
     lastCacheMs = System.currentTimeMillis();
 }
@@ -541,13 +586,26 @@ void onGameTick(PluginContext c) {
         hasValidSig = false;
         return;
     }
-    long now = System.currentTimeMillis();
-    if (cachedTiles != null && (now - lastCacheMs) < 250) {
+    boolean altNow = altShowHidden && c.isAltDown();
+    if (altNow != lastAltState) {
+        lastAltState = altNow;
+        rebuildGroundItemsCache(c);
         return;
     }
-    long sig = c.getGroundItemsSignature(maxDistance);
-    if (hasValidSig && cachedTiles != null && sig == lastGroundSig && (!showDespawnTimers || (now - lastCacheMs) < 1000)) {
-        return;
+    long now = System.currentTimeMillis();
+    if (hasValidSig && cachedTiles != null) {
+        boolean needTimerTick = showDespawnTimers && !cachedTiles.isEmpty();
+        if (!needTimerTick && (now - lastCacheMs) < 2000L) {
+            return;
+        }
+        if (needTimerTick && (now - lastCacheMs) < 1000L) {
+            return;
+        }
+        long sig = c.getGroundItemsSignature(maxDistance);
+        if (sig == lastGroundSig && !needTimerTick) {
+            lastCacheMs = now;
+            return;
+        }
     }
     lastCacheMs = now;
     rebuildGroundItemsCache(c);

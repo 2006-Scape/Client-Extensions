@@ -1,6 +1,6 @@
 // @name Chicken Feather Farmer
 // @author 2006Scape
-// @version 1.0.13
+// @version 1.1.0
 // @minApi 1.0.0
 // @desc Automatically loots feathers, attacks chickens, and buries bones at the Lumbridge chicken coop.
 // @type script
@@ -30,9 +30,11 @@ int prayerXpGained = 0;
 int lastInventoryFeatherCount = -1;
 
 int currentTargetNpcIndex = -1;
+Object cachedRenderTarget = null;
 long lastAttackTime = 0;
 Object recentDrop = null;
 long recentDropTime = 0;
+boolean stopForUpdate = false;
 
 void onConfigChanged(key, value) {
     if (key == "lootFeathers") {
@@ -62,9 +64,11 @@ void onStart(ctx) {
         lastInventoryFeatherCount = 0;
     }
     currentTargetNpcIndex = -1;
+    cachedRenderTarget = null;
     lastAttackTime = 0;
     recentDrop = null;
     recentDropTime = 0;
+    stopForUpdate = false;
     script.setStatus("Started");
     if (ctx != null) {
         ctx.sendClientMessage("Chicken Feather Farmer started! Anchor: (" + anchorX + ", " + anchorY + ")");
@@ -73,14 +77,33 @@ void onStart(ctx) {
 
 void onStop(ctx) {
     currentTargetNpcIndex = -1;
+    cachedRenderTarget = null;
     lastAttackTime = 0;
     if (ctx != null) {
         ctx.sendClientMessage("Chicken Feather Farmer stopped. Feathers looted: " + feathersLooted);
     }
 }
 
+void onDisconnect(ctx) {
+    currentTargetNpcIndex = -1;
+    cachedRenderTarget = null;
+    lastAttackTime = 0;
+    recentDrop = null;
+    recentDropTime = 0;
+    script.clearWait();
+}
+
+void onNpcDespawned(ctx, npcIndex, npcId) {
+    if (npcIndex == currentTargetNpcIndex) {
+        currentTargetNpcIndex = -1;
+        cachedRenderTarget = null;
+        lastAttackTime = 0;
+    }
+}
+
 void onPlayerDeath(ctx) {
     currentTargetNpcIndex = -1;
+    cachedRenderTarget = null;
     lastAttackTime = 0;
     script.setStatus("Died - resetting");
     script.clearWait();
@@ -123,6 +146,10 @@ int loop(ctx) {
         script.setStatus("Waiting for login");
         return 1000;
     }
+    if (stopForUpdate) {
+        script.setStatus("Stopped (system update)");
+        return -1;
+    }
 
     if (ctx.canContinueDialogue()) {
         script.setStatus("Continuing dialogue");
@@ -138,12 +165,6 @@ int loop(ctx) {
         currentTargetNpcIndex = -1;
         script.resetWatchdog();
     }
-
-    int currentFeathers = ctx.getInventoryItemCount(ItemID.FEATHER);
-    if (lastInventoryFeatherCount != -1 && currentFeathers > lastInventoryFeatherCount) {
-        feathersLooted += (currentFeathers - lastInventoryFeatherCount);
-    }
-    lastInventoryFeatherCount = currentFeathers;
 
     if (attackChickens && isEngagedWithTarget(ctx)) {
         script.setStatus("Fighting chicken");
@@ -337,11 +358,34 @@ void onRenderOverlay(ctx, g) {
     }
 
     if (anchorX != -1 && anchorY != -1) {
+        g.drawTileFill(anchorX, anchorY, 0x00ffff, 40, 0x00ffff);
         g.drawTileOverlay(anchorX, anchorY, 0x00ffff, "Anchor");
+    }
+
+    if (currentTargetNpcIndex != -1 && ctx != null) {
+        Object target = ctx.getNpcByIndex(currentTargetNpcIndex);
+        cachedRenderTarget = target;
+        if (target != null && !target.isDead()) {
+            g.drawNpcHull(target, 0xff3333);
+        }
+    } else {
+        cachedRenderTarget = null;
     }
 
     if (showDebugOverlay && ctx != null) {
         g.drawPathOverlay(ctx.getLastComputedPath(), 0x00ffff);
+    }
+}
+
+void onRenderMinimap(ctx, g) {
+    if (ctx == null || g == null || !ctx.isLoggedIn()) {
+        return;
+    }
+    if (anchorX != -1 && anchorY != -1) {
+        g.drawMinimapDot(anchorX, anchorY, 0x00ffff);
+    }
+    if (currentTargetNpcIndex != -1 && cachedRenderTarget != null && !cachedRenderTarget.isDead()) {
+        g.drawMinimapDot(cachedRenderTarget.worldX, cachedRenderTarget.worldY, 0xff3333);
     }
 }
 
@@ -364,6 +408,52 @@ void onGroundItemSpawned(ctx, item) {
         if (ctx != null && ctx.canReach(item)) {
             recentDrop = item;
             recentDropTime = System.currentTimeMillis();
+        }
+    }
+}
+
+void onGroundItemQuantityChanged(ctx, itemId, oldAmount, newAmount, worldX, worldY, plane) {
+    if (lootFeathers && itemId == ItemID.FEATHER && newAmount > oldAmount && ctx != null && ctx.distanceTo(worldX, worldY) <= 1) {
+        Object drop = ctx.groundItems().within(1).id(ItemID.FEATHER).reachable().nearest();
+        if (drop != null) {
+            recentDrop = drop;
+            recentDropTime = System.currentTimeMillis();
+        }
+    }
+}
+
+void onInventoryChanged(ctx, slot, oldId, oldAmount, newId, newAmount) {
+    if (newId == ItemID.FEATHER && newAmount > oldAmount && (oldId == ItemID.FEATHER || oldId <= 0)) {
+        int gained = (oldId == ItemID.FEATHER) ? (newAmount - oldAmount) : newAmount;
+        if (gained > 0) {
+            feathersLooted += gained;
+            if (ctx != null) {
+                lastInventoryFeatherCount = ctx.getInventoryItemCount(ItemID.FEATHER);
+            }
+        }
+    }
+}
+
+void onNpcDeath(ctx, npc) {
+    if (npc != null && npc.index == currentTargetNpcIndex) {
+        chickensAttacked++;
+        currentTargetNpcIndex = -1;
+        cachedRenderTarget = null;
+        lastAttackTime = 0;
+    }
+}
+
+void onLevelUp(ctx, skillId, oldLevel, newLevel) {
+    if (ctx != null) {
+        ctx.sendClientMessage("[Feather Farmer] Level up! Skill " + skillId + " is now " + newLevel + "!");
+    }
+}
+
+void onSystemUpdate(ctx, ticksRemaining) {
+    if (ticksRemaining > 0 && ticksRemaining <= 100) {
+        stopForUpdate = true;
+        if (ctx != null) {
+            ctx.sendClientMessage("[Feather Farmer] Stopping for imminent system update!");
         }
     }
 }

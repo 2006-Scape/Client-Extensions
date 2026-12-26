@@ -1,6 +1,6 @@
 // @name Auto Walker
 // @author 2006Scape
-// @version 1.1.0
+// @version 1.2.0
 // @minApi 1.0.0
 // @desc Automatically walks/runs to a selected destination using smart pathing and the F2P road network.
 // @type script
@@ -14,6 +14,7 @@ boolean showDebugPath = true;
 
 int targetX = 3222;
 int targetY = 3218;
+boolean stopForUpdate = false;
 
 void resolveDestination() {
     if (destination == "Lumbridge Castle") {
@@ -103,6 +104,7 @@ void onConfigChanged(key, value) {
 }
 
 void onStart(ctx) {
+    stopForUpdate = false;
     resolveDestination();
     script.setStatus("Walking to " + destination);
     if (ctx != null) {
@@ -116,10 +118,28 @@ void onStop(ctx) {
     }
 }
 
+void onDisconnect(ctx) {
+    stopForUpdate = false;
+    script.clearWait();
+}
+
+void onSystemUpdate(ctx, ticksRemaining) {
+    if (ticksRemaining > 0 && ticksRemaining <= 100) {
+        stopForUpdate = true;
+        if (ctx != null) {
+            ctx.sendClientMessage("Auto Walker stopping for imminent system update!");
+        }
+    }
+}
+
 int loop(ctx) {
     if (!ctx.isLoggedIn()) {
         script.setStatus("Waiting for login");
         return 1000;
+    }
+    if (stopForUpdate) {
+        script.setStatus("Stopped (system update)");
+        return -1;
     }
 
     if (ctx.canContinueDialogue()) {
@@ -171,9 +191,27 @@ void onRenderOverlay(ctx, g) {
         g.drawString("Runtime: " + script.getFormattedRuntime(), x + 8, lineY, RSColors.YELLOW, true);
     }
 
+    g.drawTileFill(targetX, targetY, 0x00ff00, 55, 0x00ff00);
     g.drawTileOverlay(targetX, targetY, 0x00ff00, destination);
 
     if (showDebugPath && ctx != null) {
         g.drawPathOverlay(ctx.getLastComputedPath(), 0x00ffff);
     }
+}
+
+void onRenderMinimap(ctx, g) {
+    if (ctx == null || g == null || !ctx.isLoggedIn()) {
+        return;
+    }
+    if (showDebugPath) {
+        Object path = ctx.getLastComputedPath();
+        if (path != null) {
+            for (Object step : path) {
+                if (step != null) {
+                    g.drawMinimapDot(step[0], step[1], 0x00ffff);
+                }
+            }
+        }
+    }
+    g.drawMinimapDot(targetX, targetY, 0x00ff00);
 }

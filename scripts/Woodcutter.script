@@ -1,6 +1,6 @@
 // @name Woodcutter
 // @author 2006Scape
-// @version 1.2.14
+// @version 1.3.0
 // @minApi 1.0.0
 // @desc Chops selected tree types and optionally burns or drops logs
 // @type script
@@ -19,18 +19,34 @@ boolean fireAnimSeen = false;
 int wcXpGained = 0;
 int fmXpGained = 0;
 boolean wasChopping = false;
+int targetTreeX = -1;
+int targetTreeY = -1;
+boolean stopForUpdate = false;
 
 void onStart(ctx) {
     burningLogs = false;
     waitingForFire = false;
     cantLightHere = false;
     wasChopping = false;
+    targetTreeX = -1;
+    targetTreeY = -1;
+    stopForUpdate = false;
     wcXpGained = 0;
     fmXpGained = 0;
     script.setStatus("Starting Woodcutter (" + treeType + ")");
     if (ctx != null) {
         ctx.sendClientMessage("Woodcutter started (" + treeType + " / " + logAction + ")!");
     }
+}
+
+void onDisconnect(ctx) {
+    targetTreeX = -1;
+    targetTreeY = -1;
+    waitingForFire = false;
+    burningLogs = false;
+    wasChopping = false;
+    cantLightHere = false;
+    fireAnimSeen = false;
 }
 
 void onXpGained(ctx, skillId, deltaXp) {
@@ -45,6 +61,40 @@ void onChatMessage(ctx, type, sender, message) {
     if (message != null && (message.contains("cannot light a fire") || message.contains("can't light a fire") || message.contains("You can't do that"))) {
         cantLightHere = true;
         waitingForFire = false;
+    }
+}
+
+void onObjectDespawned(ctx, worldX, worldY, plane, type) {
+    if (worldX == targetTreeX && worldY == targetTreeY) {
+        wasChopping = false;
+        targetTreeX = -1;
+        targetTreeY = -1;
+    }
+}
+
+void onPlayerMoved(ctx, oldX, oldY, newX, newY, plane) {
+    if (waitingForFire && (newX != fireStartX || newY != fireStartY)) {
+        waitingForFire = false;
+        cantLightHere = false;
+    }
+}
+
+void onLevelUp(ctx, skillId, oldLevel, newLevel) {
+    if (ctx != null) {
+        if (skillId == 8) {
+            ctx.sendClientMessage("[Woodcutter] Level up! Woodcutting is now " + newLevel + "!");
+        } else if (skillId == 11) {
+            ctx.sendClientMessage("[Woodcutter] Level up! Firemaking is now " + newLevel + "!");
+        }
+    }
+}
+
+void onSystemUpdate(ctx, ticksRemaining) {
+    if (ticksRemaining > 0 && ticksRemaining <= 100) {
+        stopForUpdate = true;
+        if (ctx != null) {
+            ctx.sendClientMessage("[Woodcutter] Stopping for imminent system update!");
+        }
     }
 }
 
@@ -100,6 +150,10 @@ int loop(ctx) {
     if (!ctx.isLoggedIn()) {
         script.setStatus("Waiting for login");
         return 1000;
+    }
+    if (stopForUpdate) {
+        script.setStatus("Stopped (system update)");
+        return -1;
     }
 
     ctx.ensureRunEnabled(25);
@@ -209,6 +263,8 @@ int loop(ctx) {
 
     Object tree = ctx.objects(18).named(treeType).hasAction("Chop down").reachable().nearest();
     if (tree != null) {
+        targetTreeX = tree.worldX;
+        targetTreeY = tree.worldY;
         script.setStatus("Chopping " + tree.name);
         ctx.interactObject(tree, "Chop down");
         return ctx.randomDelay(1400, 1800);
@@ -257,5 +313,14 @@ void onRenderOverlay(ctx, g) {
         lineY += 14;
         int fmPerHr = (fmXpGained * 3600) / runSec;
         g.drawString("FM XP: " + script.formatCompactNumber(fmXpGained) + " (" + script.formatCompactNumber(fmPerHr) + "/hr)", x + 8, lineY, RSColors.GOLD, true);
+    }
+}
+
+void onRenderMinimap(ctx, g) {
+    if (ctx == null || g == null || !ctx.isLoggedIn()) {
+        return;
+    }
+    if (targetTreeX > 0 && targetTreeY > 0) {
+        g.drawMinimapDot(targetTreeX, targetTreeY, 0x55ff55);
     }
 }

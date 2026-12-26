@@ -1,6 +1,6 @@
 // @name Cow Killer
 // @author 2006Scape
-// @version 1.1.12
+// @version 1.2.0
 // @minApi 1.0.0
 // @desc Attacks cows, picks up and buries bones for Prayer XP, and loots cowhides.
 // @type script
@@ -51,6 +51,7 @@ int lastInventoryCowhideCount = -1;
 int lastInventoryBeefCount = -1;
 
 int currentTargetNpcIndex = -1;
+Object cachedRenderTarget = null;
 long lastAttackTime = 0;
 boolean bankingActive = false;
 boolean depositingDone = false;
@@ -59,6 +60,7 @@ boolean returnedToPastureGate = false;
 Object recentDrop = null;
 long recentDropTime = 0;
 Object tollArea = null;
+boolean stopForUpdate = false;
 
 void onConfigChanged(key, value) {
     if (key == "attackCows") {
@@ -130,6 +132,7 @@ void onStart(ctx) {
     cowhideValue = 0;
     beefValue = 0;
     currentTargetNpcIndex = -1;
+    cachedRenderTarget = null;
     lastAttackTime = 0;
     bankingActive = false;
     depositingDone = false;
@@ -137,6 +140,7 @@ void onStart(ctx) {
     returnedToPastureGate = false;
     recentDrop = null;
     recentDropTime = 0;
+    stopForUpdate = false;
     script.setStatus("Started");
     if (ctx != null) {
         ctx.sendClientMessage("Cow Killer started! Anchor tile: (" + anchorX + ", " + anchorY + ")");
@@ -145,14 +149,37 @@ void onStart(ctx) {
 
 void onStop(ctx) {
     currentTargetNpcIndex = -1;
+    cachedRenderTarget = null;
     lastAttackTime = 0;
     if (ctx != null) {
         ctx.sendClientMessage("Cow Killer stopped. Cows killed: " + cowsKilled + ", Bones buried: " + bonesBuried + ", Cowhides: " + cowhidesLooted);
     }
 }
 
+void onDisconnect(ctx) {
+    currentTargetNpcIndex = -1;
+    cachedRenderTarget = null;
+    lastAttackTime = 0;
+    recentDrop = null;
+    recentDropTime = 0;
+    bankingActive = false;
+    depositingDone = false;
+    exitedPasture = false;
+    returnedToPastureGate = false;
+    script.clearWait();
+}
+
+void onNpcDespawned(ctx, npcIndex, npcId) {
+    if (npcIndex == currentTargetNpcIndex) {
+        currentTargetNpcIndex = -1;
+        cachedRenderTarget = null;
+        lastAttackTime = 0;
+    }
+}
+
 void onPlayerDeath(ctx) {
     currentTargetNpcIndex = -1;
+    cachedRenderTarget = null;
     lastAttackTime = 0;
     bankingActive = false;
     depositingDone = false;
@@ -453,22 +480,10 @@ int loop(ctx) {
     if (tollArea == null) {
         tollArea = ctx.createArea(3266, 3225, 3269, 3230);
     }
-
-    int currentCowhides = ctx.getInventoryItemCount(ItemID.COWHIDE);
-    if (lastInventoryCowhideCount != -1 && currentCowhides > lastInventoryCowhideCount) {
-        int gained = currentCowhides - lastInventoryCowhideCount;
-        cowhidesLooted += gained;
-        totalGpValue += gained * Math.max(1, cowhideValue);
+    if (stopForUpdate) {
+        script.setStatus("Stopped (system update)");
+        return -1;
     }
-    lastInventoryCowhideCount = currentCowhides;
-
-    int currentBeef = ctx.getInventoryItemCount(ItemID.RAW_BEEF);
-    if (lastInventoryBeefCount != -1 && currentBeef > lastInventoryBeefCount) {
-        int gained = currentBeef - lastInventoryBeefCount;
-        rawBeefLooted += gained;
-        totalGpValue += gained * Math.max(1, beefValue);
-    }
-    lastInventoryBeefCount = currentBeef;
 
     if (bankLoot && !bankingActive && ctx.isInventoryFull()) {
         bankingActive = true;
@@ -699,14 +714,19 @@ void onRenderOverlay(ctx, g) {
     }
 
     if (anchorX != -1 && anchorY != -1) {
+        g.drawTileFill(anchorX, anchorY, 0x00ffff, 40, 0x00ffff);
         g.drawTileOverlay(anchorX, anchorY, 0x00ffff, "Pasture");
     }
 
     if (currentTargetNpcIndex != -1 && ctx != null) {
         Object target = ctx.getNpcByIndex(currentTargetNpcIndex);
+        cachedRenderTarget = target;
         if (target != null && !target.isDead()) {
+            g.drawNpcHull(target, 0xff3333);
             g.drawTileOverlay(target.worldX, target.worldY, 0xff3333, target.name);
         }
+    } else {
+        cachedRenderTarget = null;
     }
 
     if (showDebugOverlay && ctx != null) {
@@ -714,6 +734,18 @@ void onRenderOverlay(ctx, g) {
             g.drawAreaOverlay(tollArea, 0x00ff00, "Toll");
         }
         g.drawPathOverlay(ctx.getLastComputedPath(), 0x00ffff);
+    }
+}
+
+void onRenderMinimap(ctx, g) {
+    if (ctx == null || g == null || !ctx.isLoggedIn()) {
+        return;
+    }
+    if (anchorX != -1 && anchorY != -1) {
+        g.drawMinimapDot(anchorX, anchorY, 0x00ffff);
+    }
+    if (currentTargetNpcIndex != -1 && cachedRenderTarget != null && !cachedRenderTarget.isDead()) {
+        g.drawMinimapDot(cachedRenderTarget.worldX, cachedRenderTarget.worldY, 0xff3333);
     }
 }
 
@@ -755,5 +787,52 @@ void onGroundItemSpawned(ctx, item) {
     if (wanted && item.getDistance() <= 1 && ctx.canReach(item)) {
         recentDrop = item;
         recentDropTime = System.currentTimeMillis();
+    }
+}
+
+void onInventoryChanged(ctx, slot, oldId, oldAmount, newId, newAmount) {
+    if (ctx == null || bankingActive || ctx.isBankOpen()) {
+        return;
+    }
+    if (newId == ItemID.COWHIDE && newAmount > oldAmount && (oldId == ItemID.COWHIDE || oldId <= 0)) {
+        int gained = (oldId == ItemID.COWHIDE) ? (newAmount - oldAmount) : newAmount;
+        if (gained > 0) {
+            cowhidesLooted += gained;
+            int val = cowhideValue > 0 ? cowhideValue : ctx.getItemValue(ItemID.COWHIDE);
+            totalGpValue += gained * Math.max(1, val);
+            lastInventoryCowhideCount = ctx.getInventoryItemCount(ItemID.COWHIDE);
+        }
+    } else if (newId == ItemID.RAW_BEEF && newAmount > oldAmount && (oldId == ItemID.RAW_BEEF || oldId <= 0)) {
+        int gained = (oldId == ItemID.RAW_BEEF) ? (newAmount - oldAmount) : newAmount;
+        if (gained > 0) {
+            rawBeefLooted += gained;
+            int val = beefValue > 0 ? beefValue : ctx.getItemValue(ItemID.RAW_BEEF);
+            totalGpValue += gained * Math.max(1, val);
+            lastInventoryBeefCount = ctx.getInventoryItemCount(ItemID.RAW_BEEF);
+        }
+    }
+}
+
+void onNpcDeath(ctx, npc) {
+    if (npc != null && npc.index == currentTargetNpcIndex) {
+        cowsKilled++;
+        currentTargetNpcIndex = -1;
+        cachedRenderTarget = null;
+        lastAttackTime = 0;
+    }
+}
+
+void onLevelUp(ctx, skillId, oldLevel, newLevel) {
+    if (ctx != null) {
+        ctx.sendClientMessage("[Cow Killer] Level up! Skill " + skillId + " is now " + newLevel + "!");
+    }
+}
+
+void onSystemUpdate(ctx, ticksRemaining) {
+    if (ticksRemaining > 0 && ticksRemaining <= 100) {
+        stopForUpdate = true;
+        if (ctx != null) {
+            ctx.sendClientMessage("[Cow Killer] Stopping for imminent system update!");
+        }
     }
 }

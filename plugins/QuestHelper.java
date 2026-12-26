@@ -1,7 +1,7 @@
 // @id quest-helper
 // @name Quest Helper
 // @type plugin
-// @version 1.8.0
+// @version 1.9.0
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.
@@ -87,16 +87,27 @@ Object cachedPanelRows = null;
 int tickCounter = 0;
 boolean forceRefresh = true;
 int cachedCompletedQuests = 0;
+List cachedDialogueOpts = null;
+boolean dialogueOptsDirty = true;
+int[] cachedQuestStates = new int[15];
+boolean questStatesInit = false;
+List cachedTabBounds = null;
+long lastTabBoundsMs = 0L;
 int[] ENABLED_QUEST_IDS = { 7333, 7344, 7337, 7335, 7336, 7340, 7348, 7347, 7341, 7332, 7346, 7345, 7360, 7355, 7367 };
 String[] ENABLED_QUEST_NAMES = { "Cook's Assistant", "Sheep Shearer", "Restless Ghost", "Rune Mysteries", "Doric's Quest", "Imp Catcher", "Witch's Potion", "Vampyre Slayer", "Pirate's Treasure", "Black Knights' Fortress", "The Knight's Sword", "Shield of Arrav", "Gertrude's Cat", "Druidic Ritual", "Lost City" };
 
 int countCompletedQuests(PluginContext ctx) {
     int done = 0;
     for (int i = 0; i < ENABLED_QUEST_IDS.length; i++) {
-        if (getQuestState(ctx, ENABLED_QUEST_IDS[i]) == 2) {
+        int st = getQuestState(ctx, ENABLED_QUEST_IDS[i]);
+        if (i < cachedQuestStates.length) {
+            cachedQuestStates[i] = st;
+        }
+        if (st == 2) {
             done++;
         }
     }
+    questStatesInit = true;
     return done;
 }
 
@@ -114,6 +125,33 @@ void onStop(PluginContext ctx) {
     cachedNpc = null;
     cachedObj = null;
     cachedGi = null;
+    cachedDialogueOpts = null;
+    dialogueOptsDirty = true;
+    cachedTabBounds = null;
+    lastTabBoundsMs = 0L;
+}
+
+void onDisconnect(PluginContext ctx) {
+    questPath = null;
+    cachedNpc = null;
+    cachedObj = null;
+    cachedGi = null;
+    cachedNpcX = -1;
+    cachedObjX = -1;
+    cachedGiX = -1;
+    cachedPanelRows = null;
+    cachedDialogueOpts = null;
+    dialogueOptsDirty = true;
+    cachedTabBounds = null;
+    lastTabBoundsMs = 0L;
+    questStatesInit = false;
+    lastPathPlayerX = -1;
+    forceRefresh = true;
+}
+
+void onTabChanged(PluginContext ctx, int oldTab, int newTab) {
+    cachedTabBounds = null;
+    lastTabBoundsMs = 0L;
 }
 
 boolean toBool(Object val) {
@@ -219,6 +257,53 @@ boolean onCommand(PluginContext ctx, String cmd, String[] args) {
 }
 
 String journalDruidic = "";
+
+void onVarpChanged(PluginContext ctx, int varpId, int oldValue, int newValue) {
+    forceRefresh = true;
+}
+
+void onVarbitChanged(PluginContext ctx, int varbitId, int oldValue, int newValue) {
+    forceRefresh = true;
+}
+
+void onInventoryChanged(PluginContext ctx, int slot, int oldId, int oldAmount, int newId, int newAmount) {
+    forceRefresh = true;
+}
+
+void onInterfaceTextChanged(PluginContext ctx, int widgetId, String text) {
+    cachedDialogueOpts = null;
+    dialogueOptsDirty = true;
+    if ((widgetId >= 7332 && widgetId <= 7380) || widgetId == 8147 || widgetId == 8148) {
+        forceRefresh = true;
+    }
+}
+
+void onDialogOpened(PluginContext ctx, int dialogId) {
+    cachedDialogueOpts = null;
+    dialogueOptsDirty = true;
+    forceRefresh = true;
+}
+
+void onDialogClosed(PluginContext ctx, int dialogId) {
+    cachedDialogueOpts = null;
+    dialogueOptsDirty = true;
+    forceRefresh = true;
+}
+
+void onPlaneChanged(PluginContext ctx, int oldPlane, int newPlane) {
+    lastPathPlayerX = -1;
+    forceRefresh = true;
+}
+
+void onPlayerMoved(PluginContext ctx, int oldX, int oldY, int newX, int newY, int plane) {
+    if (lastPathPlayerX < 0 || Math.abs(newX - lastPathPlayerX) >= 3 || Math.abs(newY - lastPathPlayerY) >= 3) {
+        forceRefresh = true;
+    }
+}
+
+void onHintArrowChanged(PluginContext ctx, int type, int worldX, int worldY, int entityIndex) {
+    forceRefresh = true;
+}
 
 void onGameTick(PluginContext ctx) {
     if (ctx == null || !ctx.isLoggedIn() || !overlayVisible) {
@@ -1401,20 +1486,30 @@ void onRenderOverlay(PluginContext ctx, PluginGraphics g) {
         }
         boolean drewEntity = false;
         if (showNpcHighlight && cachedNpcX >= 0) {
+            if (cachedNpc != null) {
+                g.drawNpcHull(cachedNpc, rgb);
+            }
+            g.drawTileFill(cachedNpcX, cachedNpcY, rgb, 50, rgb);
             g.drawLootbeam(cachedNpcX, cachedNpcY, rgb);
             g.drawTileOverlay(cachedNpcX, cachedNpcY, rgb, cachedNpcName);
             drewEntity = true;
         }
         if (showObjectHighlight && cachedObjX >= 0) {
+            if (cachedObj != null) {
+                g.drawObjectOutline(cachedObj, rgb);
+            }
+            g.drawTileFill(cachedObjX, cachedObjY, rgb, 50, rgb);
             g.drawTileOverlay(cachedObjX, cachedObjY, rgb, curTargetObj);
             drewEntity = true;
         }
         if (showObjectHighlight && cachedGiX >= 0) {
+            g.drawTileFill(cachedGiX, cachedGiY, rgb, 50, rgb);
             g.drawLootbeam(cachedGiX, cachedGiY, rgb);
             g.drawTileOverlay(cachedGiX, cachedGiY, rgb, cachedGiLabel);
             drewEntity = true;
         }
         if (!drewEntity && curTargetX > 0 && curTargetY > 0) {
+            g.drawTileFill(curTargetX, curTargetY, rgb, 50, rgb);
             g.drawTileOverlay(curTargetX, curTargetY, rgb, cachedFallbackLabel);
         }
     }
@@ -1446,9 +1541,15 @@ void onRenderChatArea(PluginContext ctx, PluginGraphics g) {
         return;
     }
     if (curDialogueHint == null || curDialogueHint.isEmpty() || !ctx.isDialogueOpen()) {
+        cachedDialogueOpts = null;
+        dialogueOptsDirty = true;
         return;
     }
-    List opts = ctx.getDialogueOptionBounds();
+    if (dialogueOptsDirty || cachedDialogueOpts == null) {
+        cachedDialogueOpts = ctx.getDialogueOptionBounds();
+        dialogueOptsDirty = false;
+    }
+    List opts = cachedDialogueOpts;
     if (opts == null || opts.isEmpty()) {
         return;
     }
@@ -1475,9 +1576,21 @@ void onRenderTabArea(PluginContext ctx, PluginGraphics g, int tabId) {
     if (ctx == null || g == null || !ctx.isLoggedIn() || tabId != 2 || !highlightQuestTab) {
         return;
     }
+    if (!questStatesInit) {
+        countCompletedQuests(ctx);
+    }
+    long now = System.currentTimeMillis();
+    if (cachedTabBounds == null || (now - lastTabBoundsMs) >= 100L) {
+        List refreshed = new ArrayList();
+        for (int i = 0; i < ENABLED_QUEST_IDS.length; i++) {
+            refreshed.add(ctx.getTabWidgetBounds(ENABLED_QUEST_IDS[i]));
+        }
+        cachedTabBounds = refreshed;
+        lastTabBoundsMs = now;
+    }
     int rgb = cachedRgb;
     for (int i = 0; i < ENABLED_QUEST_IDS.length; i++) {
-        Map bounds = ctx.getTabWidgetBounds(ENABLED_QUEST_IDS[i]);
+        Map bounds = cachedTabBounds[i];
         if (bounds == null || bounds["x"] == null || bounds["y"] == null || bounds["w"] == null || bounds["h"] == null) {
             continue;
         }
@@ -1490,7 +1603,7 @@ void onRenderTabArea(PluginContext ctx, PluginGraphics g, int tabId) {
             g.fillRect(Math.max(0, bx - 4), by, Math.min(180, bw + 6), bh, rgb, 45);
             g.drawRect(Math.max(0, bx - 4), by, Math.min(180, bw + 6), bh, rgb);
         }
-        int st = getQuestState(ctx, ENABLED_QUEST_IDS[i]);
+        int st = i < cachedQuestStates.length ? cachedQuestStates[i] : 0;
         int dotCol = st == 2 ? 0x55FF55 : (st == 1 ? 0xFFFF00 : 0xFF5555);
         g.fillRect(Math.max(0, bx - 3), by + (bh / 2) - 2, 3, 4, dotCol, 220);
     }

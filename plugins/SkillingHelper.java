@@ -1,7 +1,7 @@
 // @id skilling-helper
 // @name Skilling Helper
 // @type plugin
-// @version 1.1.0
+// @version 1.2.0
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc Highlights nearby Fishing, Mining, and Woodcutting spots with live XP/hr, gather counts, idle alerts, and full-inventory warnings.
@@ -115,6 +115,10 @@ void onLogout() {
     idleCounter = 0;
     cachedSpots = null;
     cachedPanelRows = null;
+}
+
+void onDisconnect(PluginContext c) {
+    onLogout();
 }
 
 void onConfigChanged(String key, Object value) {
@@ -262,6 +266,76 @@ void onObjectSpawned(PluginContext c, int objectId, int worldX, int worldY, int 
     if (c == null || !c.isLoggedIn()) return;
     if (Math.abs(worldX - c.getPlayerX()) <= maxDistance && Math.abs(worldY - c.getPlayerY()) <= maxDistance) {
         lastScanMs = 0L;
+    }
+}
+
+void onNpcSpawned(PluginContext c, PluginContext.NpcWrapper npc) {
+    String skill = getActiveSkill();
+    if ("Fishing".equals(skill) || "Auto".equals(mode)) {
+        forceScan = true;
+        lastScanMs = 0L;
+    }
+}
+
+void onNpcDespawned(PluginContext c, int npcIndex, int npcId) {
+    String skill = getActiveSkill();
+    if ("Fishing".equals(skill) || "Auto".equals(mode)) {
+        forceScan = true;
+        lastScanMs = 0L;
+    }
+}
+
+void onNpcChanged(PluginContext c, int npcIndex, int oldNpcId, int newNpcId) {
+    String skill = getActiveSkill();
+    if ("Fishing".equals(skill) || "Auto".equals(mode)) {
+        forceScan = true;
+        lastScanMs = 0L;
+    }
+}
+
+void onInventoryChanged(PluginContext c, int slot, int oldId, int oldAmount, int newId, int newAmount) {
+    lastPanelMs = 0L;
+    if (c == null || !c.isLoggedIn()) return;
+    String skill = getActiveSkill();
+    if (c.isInventoryFull()) {
+        if (fullInvAlert && !fullInvAlertSent && !skill.isEmpty()) {
+            fullInvAlertSent = true;
+            c.sendClientMessage("[Skilling] Your inventory is full!");
+        }
+    } else {
+        fullInvAlertSent = false;
+    }
+}
+
+void onLevelUp(PluginContext c, int skillId, int oldLevel, int newLevel) {
+    if (c == null || !c.isLoggedIn()) return;
+    if (skillId == SKILL_WOODCUTTING) {
+        c.sendClientMessage("[Skilling] Level up! Woodcutting is now " + newLevel + "!");
+        lastPanelMs = 0L;
+    } else if (skillId == SKILL_FISHING) {
+        c.sendClientMessage("[Skilling] Level up! Fishing is now " + newLevel + "!");
+        lastPanelMs = 0L;
+    } else if (skillId == SKILL_MINING) {
+        c.sendClientMessage("[Skilling] Level up! Mining is now " + newLevel + "!");
+        lastPanelMs = 0L;
+    }
+}
+
+void onPlaneChanged(PluginContext c, int oldPlane, int newPlane) {
+    forceScan = true;
+    lastScanMs = 0L;
+}
+
+void onPlayerMoved(PluginContext c, int oldX, int oldY, int newX, int newY, int plane) {
+    if (lastScanX < 0 || Math.abs(newX - lastScanX) >= 4 || Math.abs(newY - lastScanY) >= 4) {
+        forceScan = true;
+    }
+}
+
+void onSystemUpdate(PluginContext c, int ticksRemaining) {
+    if (c != null && ticksRemaining > 0) {
+        int secs = (ticksRemaining * 6) / 10;
+        c.sendClientMessage("[Skilling] System update in ~" + secs + "s!");
     }
 }
 
@@ -485,7 +559,10 @@ void onRenderOverlay(PluginContext c, PluginGraphics g) {
         for (Object obj : cachedSpots) {
             Map m = obj;
             if (m == null || m["x"] == null || m["y"] == null) continue;
-            g.drawTileOverlay(m["x"].intValue(), m["y"].intValue(), cachedRgb, m["label"] + "");
+            int sx = m["x"].intValue();
+            int sy = m["y"].intValue();
+            g.drawTileFill(sx, sy, cachedRgb, 48, cachedRgb);
+            g.drawTileOverlay(sx, sy, cachedRgb, m["label"] + "");
         }
     }
 

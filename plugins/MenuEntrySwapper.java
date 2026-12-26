@@ -1,7 +1,7 @@
 // @id menu-entry-swapper
 // @name Menu Entry Swapper
 // @type plugin
-// @version 1.7.0
+// @version 1.8.0
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc Swaps default left-click actions for Bank, Pickpocket, Trade, Travel, Teleport, and custom rules.
@@ -26,6 +26,7 @@
 // @config shiftSwapDrop|Shift-Click Drop|bool|false
 // @config shiftWalkHere|Shift-Click Walk Here|bool|false
 // @config ctrlWalkHere|Ctrl-Click Walk Here|bool|false
+// @config altWalkHere|Alt-Click Walk Here|bool|false
 // @config showRightClickSwap|Show Right-Click Swap Option|bool|false
 // @config rightClickScope|Right-Click Swap Scope|choice|Target|Target,Any (*)
 // @config customRules|Custom Rules|string|
@@ -49,6 +50,7 @@ int pickpocketMinHp = 0;
 boolean shiftSwapDrop = false;
 boolean shiftWalkHere = false;
 boolean ctrlWalkHere = false;
+boolean altWalkHere = false;
 boolean showRightClickSwap = false;
 String rightClickScope = "Target";
 int SYNTH_SWAP_ACTION_ID = 1999;
@@ -56,6 +58,32 @@ int SYNTH_REMOVE_ACTION_ID = 1998;
 String pendingSwapRule = "";
 String pendingRemoveRule = "";
 String customRules = "";
+List parsedRuleActions = new ArrayList();
+List parsedRuleTargets = new ArrayList();
+List parsedRuleStrings = new ArrayList();
+
+void rebuildRuleCache() {
+    parsedRuleActions = new ArrayList();
+    parsedRuleTargets = new ArrayList();
+    parsedRuleStrings = new ArrayList();
+    if (customRules == null || customRules.trim().isEmpty()) {
+        return;
+    }
+    for (Object ruleObj : customRules.split(",")) {
+        String rule = (ruleObj + "").trim();
+        if (rule.isEmpty()) continue;
+        parsedRuleStrings.add(rule);
+        List parts = rule.split(":");
+        if (parts.size() >= 2) {
+            String action = (parts[0] + "").trim();
+            String target = (parts[1] + "").trim();
+            if (!action.isEmpty() && !target.isEmpty()) {
+                parsedRuleActions.add(action);
+                parsedRuleTargets.add(target);
+            }
+        }
+    }
+}
 
 boolean toBool(Object val) {
     return val != null && "true".equalsIgnoreCase(val + "");
@@ -63,6 +91,7 @@ boolean toBool(Object val) {
 
 void onStart(PluginContext c) {
     ctx = c;
+    rebuildRuleCache();
 }
 
 void onConfigChanged(String key, Object value) {
@@ -104,12 +133,15 @@ void onConfigChanged(String key, Object value) {
         shiftWalkHere = toBool(value);
     } else if ("ctrlWalkHere".equals(key)) {
         ctrlWalkHere = toBool(value);
+    } else if ("altWalkHere".equals(key)) {
+        altWalkHere = toBool(value);
     } else if ("showRightClickSwap".equals(key)) {
         showRightClickSwap = toBool(value);
     } else if ("rightClickScope".equals(key)) {
         rightClickScope = value == null ? "Target" : value + "";
     } else if ("customRules".equals(key)) {
         customRules = value == null ? "" : value + "";
+        rebuildRuleCache();
     }
 }
 
@@ -194,6 +226,10 @@ void onPreMenuRender(PluginContext c, List entries) {
         if (promoteEntry(entries, "Walk here", "*")) return;
     }
 
+    if (altWalkHere && c != null && c.isAltDown()) {
+        if (promoteEntry(entries, "Walk here", "*")) return;
+    }
+
     if (shiftSwapDrop && c != null && c.isShiftDown()) {
         if (promoteEntry(entries, "Drop", "*")) return;
     }
@@ -202,17 +238,12 @@ void onPreMenuRender(PluginContext c, List entries) {
         if (promoteEntry(entries, "Walk here", "*")) return;
     }
 
-    if (customRules != null && !customRules.trim().isEmpty()) {
-        for (Object ruleObj : customRules.split(",")) {
-            String rule = (ruleObj + "").trim();
-            List parts = rule.split(":");
-            if (parts.size() >= 2) {
-                String action = (parts[0] + "").trim();
-                String target = (parts[1] + "").trim();
-                if (!action.isEmpty() && !target.isEmpty()) {
-                    if (promoteEntry(entries, action, target)) return;
-                }
-            }
+    if (parsedRuleActions != null && !parsedRuleActions.isEmpty()) {
+        int ruleCount = parsedRuleActions.size();
+        for (int ri = 0; ri < ruleCount; ri++) {
+            String action = parsedRuleActions[ri] + "";
+            String target = parsedRuleTargets[ri] + "";
+            if (promoteEntry(entries, action, target)) return;
         }
     }
 
@@ -325,9 +356,8 @@ void onPreMenuRender(PluginContext c, List entries) {
             if (act != null && !act.isEmpty() && !"Walk".equalsIgnoreCase(act) && !"Cancel".equalsIgnoreCase(act)) {
                 String cleanTarget = "Any (*)".equals(rightClickScope) || tgt.isEmpty() ? "*" : tgt;
                 String candidate = act + ":" + cleanTarget;
-                List existingRules = getRuleList();
                 boolean hasRule = false;
-                for (Object r : existingRules) {
+                for (Object r : parsedRuleStrings) {
                     if ((r + "").equalsIgnoreCase(candidate)) {
                         hasRule = true;
                         break;
@@ -355,6 +385,7 @@ boolean onMenuAction(MenuEntry entry) {
                 }
             }
             customRules = joinRules(rules);
+            rebuildRuleCache();
             if (ctx != null) {
                 ctx.setPluginConfig("Menu Entry Swapper", "customRules", customRules);
                 ctx.sendClientMessage("Removed swap rule: " + pendingRemoveRule);
@@ -376,6 +407,7 @@ boolean onMenuAction(MenuEntry entry) {
             if (!exists) {
                 rules.add(pendingSwapRule);
                 customRules = joinRules(rules);
+                rebuildRuleCache();
                 if (ctx != null) {
                     ctx.setPluginConfig("Menu Entry Swapper", "customRules", customRules);
                     ctx.sendClientMessage("Saved swap rule: " + pendingSwapRule);
@@ -422,6 +454,7 @@ boolean onCommand(String command, String args) {
             } else {
                 rules.add(normalized);
                 customRules = joinRules(rules);
+                rebuildRuleCache();
                 if (ctx != null) {
                     ctx.setPluginConfig("Menu Entry Swapper", "customRules", customRules);
                     String conflict = getPresetConflict(normalized);
@@ -456,6 +489,7 @@ boolean onCommand(String command, String args) {
             if (removeIdx != -1) {
                 String removed = rules.remove(removeIdx) + "";
                 customRules = joinRules(rules);
+                rebuildRuleCache();
                 if (ctx != null) {
                     ctx.setPluginConfig("Menu Entry Swapper", "customRules", customRules);
                     ctx.sendClientMessage("Removed swap rule: " + removed);
@@ -485,6 +519,7 @@ boolean onCommand(String command, String args) {
             return true;
         } else if ("clear".equals(lower)) {
             customRules = "";
+            rebuildRuleCache();
             if (ctx != null) {
                 ctx.setPluginConfig("Menu Entry Swapper", "customRules", customRules);
                 ctx.sendClientMessage("Custom swap rules cleared.");

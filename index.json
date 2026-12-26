@@ -4,7 +4,7 @@
     {
       "id": "auto-walker",
       "name": "Auto Walker",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "minApi": "1.0.0",
       "type": "script",
       "author": "2006Scape",
@@ -15,7 +15,7 @@
     {
       "id": "chicken-feather-farmer",
       "name": "Chicken Feather Farmer",
-      "version": "1.0.13",
+      "version": "1.1.0",
       "minApi": "1.0.0",
       "type": "script",
       "author": "2006Scape",
@@ -26,7 +26,7 @@
     {
       "id": "cow-killer",
       "name": "Cow Killer",
-      "version": "1.1.12",
+      "version": "1.2.0",
       "minApi": "1.0.0",
       "type": "script",
       "author": "2006Scape",
@@ -37,7 +37,7 @@
     {
       "id": "tutorial-island",
       "name": "Tutorial Island",
-      "version": "1.5.0",
+      "version": "1.6.0",
       "minApi": "1.0.0",
       "type": "script",
       "author": "2006Scape",
@@ -48,7 +48,7 @@
     {
       "id": "woodcutter",
       "name": "Woodcutter",
-      "version": "1.2.14",
+      "version": "1.3.0",
       "minApi": "1.0.0",
       "type": "script",
       "author": "2006Scape",
@@ -59,7 +59,7 @@
     {
       "id": "barrows-helper",
       "name": "Barrows Helper",
-      "version": "1.6.0",
+      "version": "1.7.0",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",
@@ -70,7 +70,7 @@
     {
       "id": "ground-items",
       "name": "Ground Items",
-      "version": "1.5.1",
+      "version": "1.6.0",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",
@@ -81,7 +81,7 @@
     {
       "id": "menu-entry-swapper",
       "name": "Menu Entry Swapper",
-      "version": "1.7.0",
+      "version": "1.8.0",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",
@@ -92,7 +92,7 @@
     {
       "id": "quest-helper",
       "name": "Quest Helper",
-      "version": "1.8.0",
+      "version": "1.9.0",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",
@@ -103,7 +103,7 @@
     {
       "id": "skilling-helper",
       "name": "Skilling Helper",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",
@@ -114,7 +114,7 @@
     {
       "id": "status-orbs",
       "name": "Status Orbs",
-      "version": "1.6.0",
+      "version": "1.7.0",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",

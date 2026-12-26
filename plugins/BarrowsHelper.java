@@ -1,7 +1,7 @@
 // @id barrows-helper
 // @name Barrows Helper
 // @type plugin
-// @version 1.6.0
+// @version 1.7.0
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Barrows Helper with brother kill checklist, dig mound highlights, crypt navigation, prayer hints, and chest tracking.
@@ -49,11 +49,14 @@ int lastPathTargetX = -1;
 int lastPathTargetY = -1;
 
 int cachedRgb = 0x00E5FF;
+PluginContext.NpcWrapper cachedNpc = null;
 int cachedNpcX = -1;
 int cachedNpcY = -1;
 int cachedObjX = -1;
 int cachedObjY = -1;
 Object cachedPanelRows = null;
+boolean panelDirty = true;
+String lastPanelKey = "";
 
 String[] BROTHER_NAMES = {
     "Ahrim the Blighted",
@@ -80,6 +83,25 @@ void onStart(PluginContext ctx) {
 void onStop(PluginContext ctx) {
     questPath = null;
     cachedPanelRows = null;
+    panelDirty = true;
+}
+
+void onDisconnect(PluginContext ctx) {
+    questPath = null;
+    cachedNpc = null;
+    cachedNpcX = -1;
+    cachedNpcY = -1;
+    cachedObjX = -1;
+    cachedObjY = -1;
+    cachedPanelRows = null;
+    lastPathPlayerX = -1;
+    activeBrother = "";
+    puzzleHint = "";
+    panelDirty = true;
+}
+
+void onLogout(PluginContext ctx) {
+    onDisconnect(ctx);
 }
 
 boolean toBool(Object val) {
@@ -105,6 +127,7 @@ void onConfigChanged(String key, Object value) {
     } else if ("lowPrayerWarn".equals(key)) {
         lowPrayerWarn = value == null ? 15 : Math.max(0, Math.min(99, value.intValue()));
     }
+    panelDirty = true;
 }
 
 void resetRun() {
@@ -120,11 +143,13 @@ void resetRun() {
     cryptPoints = 0;
     puzzleHint = "";
     questPath = null;
+    cachedNpc = null;
     cachedNpcX = -1;
     cachedNpcY = -1;
     cachedObjX = -1;
     cachedObjY = -1;
     lastPathPlayerX = -1;
+    panelDirty = true;
 }
 
 boolean onCommand(String command, String args) {
@@ -151,6 +176,7 @@ boolean onCommand(String command, String args) {
             else if (bro.contains("karil")) { killedKaril = true; }
             else if (bro.contains("torag")) { killedTorag = true; }
             else if (bro.contains("verac")) { killedVerac = true; }
+            panelDirty = true;
             return true;
         }
         pluginActive = !pluginActive;
@@ -190,25 +216,6 @@ void onChatMessage(int type, String sender, String message) {
             }
             if (autoResetOnChest) {
                 resetRun();
-            }
-        }
-    } else if (m.contains("crypt ") || m.contains("skeleton") || m.contains("bloodworm") || m.contains("giant crypt")) {
-        if (m.contains("killed") || m.contains("defeated") || m.contains("dead")) {
-            cryptKc++;
-            if (m.contains("giant crypt spider")) {
-                cryptPoints += 79;
-            } else if (m.contains("giant crypt rat")) {
-                cryptPoints += 76;
-            } else if (m.contains("skeleton")) {
-                cryptPoints += 77;
-            } else if (m.contains("crypt spider")) {
-                cryptPoints += 56;
-            } else if (m.contains("bloodworm")) {
-                cryptPoints += 52;
-            } else if (m.contains("crypt rat")) {
-                cryptPoints += 43;
-            } else {
-                cryptPoints += 56;
             }
         }
     }
@@ -265,19 +272,94 @@ String getPrayerForBrother(String name) {
     return "Protect from Melee";
 }
 
+void onNpcDeath(PluginContext ctx, PluginContext.NpcWrapper npc) {
+    if (npc == null || npc.name == null) {
+        return;
+    }
+    markBrotherKilled(npc.name);
+    if (ctx != null && ctx.isLoggedIn() && isInBarrowsArea(ctx)) {
+        String m = npc.name.toLowerCase();
+        if (m.contains("giant crypt spider")) {
+            cryptKc++;
+            cryptPoints += 79;
+        } else if (m.contains("giant crypt rat")) {
+            cryptKc++;
+            cryptPoints += 76;
+        } else if (m.contains("skeleton")) {
+            cryptKc++;
+            cryptPoints += 77;
+        } else if (m.contains("crypt spider")) {
+            cryptKc++;
+            cryptPoints += 56;
+        } else if (m.contains("bloodworm")) {
+            cryptKc++;
+            cryptPoints += 52;
+        } else if (m.contains("crypt rat")) {
+            cryptKc++;
+            cryptPoints += 43;
+        }
+        rebuildPanelRows(ctx);
+    }
+}
+
+void onPlaneChanged(PluginContext ctx, int oldPlane, int newPlane) {
+    questPath = null;
+    lastPathPlayerX = -1;
+}
+
+void onInterfaceOpened(PluginContext ctx, int interfaceId) {
+    if (ctx != null && ctx.isLoggedIn() && ctx.getPlayerY() >= 6400 && ctx.getPlane() == 0 && interfaceId > 0) {
+        String pTxt = ctx.getWidgetText(interfaceId);
+        if (pTxt != null && !pTxt.isEmpty()) {
+            puzzleHint = "Puzzle open: match the missing shape.";
+            rebuildPanelRows(ctx);
+        }
+    }
+}
+
+void onInterfaceClosed(PluginContext ctx, int interfaceId) {
+    if (!puzzleHint.isEmpty()) {
+        puzzleHint = "";
+        if (ctx != null && ctx.isLoggedIn()) {
+            rebuildPanelRows(ctx);
+        }
+    }
+}
+
+void onClientShutdown(PluginContext ctx) {
+    if (ctx != null) {
+        ctx.setPluginData("barrows-helper", "chestsLooted", chestsLooted + "");
+    }
+}
+
 void detectBrotherInCombat(PluginContext ctx) {
     String found = "";
+    int bestDist = 999999;
+    cachedNpc = null;
     cachedNpcX = -1;
     cachedNpcY = -1;
 
-    for (int i = 0; i < BROTHER_NAMES.length; i++) {
-        String name = BROTHER_NAMES[i];
-        PluginContext.NpcWrapper npc = ctx.findNearestNpc(name);
-        if (npc != null && npc.getDistance() <= 16) {
+    List npcs = ctx.getNpcs();
+    if (npcs != null) {
+        for (Object npcObj : npcs) {
+            PluginContext.NpcWrapper npc = npcObj;
+            if (npc == null || npc.name == null) continue;
+            int d = npc.getDistance();
+            if (d > 16) continue;
+            String matchedName = "";
+            for (int i = 0; i < BROTHER_NAMES.length; i++) {
+                if (BROTHER_NAMES[i].equalsIgnoreCase(npc.name)) {
+                    matchedName = BROTHER_NAMES[i];
+                    break;
+                }
+            }
+            if (matchedName.isEmpty()) continue;
             if (npc.isDead()) {
-                markBrotherKilled(name);
-            } else if (found.isEmpty()) {
-                found = name;
+                markBrotherKilled(matchedName);
+            } else if (d < bestDist) {
+                bestDist = d;
+                found = matchedName;
+                cachedNpc = npc;
                 cachedNpcX = npc.worldX;
                 cachedNpcY = npc.worldY;
             }
@@ -315,6 +397,16 @@ String formatBrotherStatus(String name, boolean killed) {
 }
 
 void rebuildPanelRows(PluginContext ctx) {
+    int curPray = lowPrayerWarn > 0 ? ctx.getPrayerPoints() : -1;
+    int curPrayWarn = (lowPrayerWarn > 0 && curPray <= lowPrayerWarn && curPray >= 0) ? curPray : -1;
+    String panelKey = curStep1 + "|" + curStep2 + "|" + curHint
+            + "|" + killedAhrim + killedDharok + killedGuthan + killedKaril + killedTorag + killedVerac
+            + "|" + chestsLooted + "|" + cryptKc + "|" + cryptPoints
+            + "|" + puzzleHint + "|" + curPrayWarn;
+    if (cachedPanelRows != null && !panelDirty && panelKey.equals(lastPanelKey)) {
+        return;
+    }
+
     java.util.List rows = ctx.createList();
     if (!curStep1.isEmpty()) {
         rows.add(curStep1);
@@ -374,14 +466,11 @@ void rebuildPanelRows(PluginContext ctx) {
     rpRow.put("text", "Crypt KC: " + cryptKc + " (Est. RP: ~" + rp + "%)");
     rpRow.put("color", rp >= 86 ? 0x55FF55 : 0xD0D0D0);
     rows.add(rpRow);
-    if (lowPrayerWarn > 0) {
-        int curPray = ctx.getSkillLevel(5);
-        if (curPray <= lowPrayerWarn && curPray >= 0) {
-            java.util.Map prayRow = ctx.createMap();
-            prayRow.put("text", "LOW PRAYER: " + curPray + "!");
-            prayRow.put("color", 0xFF4444);
-            rows.add(prayRow);
-        }
+    if (curPrayWarn >= 0) {
+        java.util.Map prayRow = ctx.createMap();
+        prayRow.put("text", "LOW PRAYER: " + curPrayWarn + "!");
+        prayRow.put("color", 0xFF4444);
+        rows.add(prayRow);
     }
     if (!puzzleHint.isEmpty()) {
         java.util.Map pzRow = ctx.createMap();
@@ -391,6 +480,8 @@ void rebuildPanelRows(PluginContext ctx) {
         rows.add(pzRow);
     }
     cachedPanelRows = rows;
+    lastPanelKey = panelKey;
+    panelDirty = false;
 }
 
 void onGameTick(PluginContext ctx) {
@@ -520,11 +611,17 @@ void onRenderOverlay(PluginContext ctx, PluginGraphics g) {
             g.drawPathOverlay(questPath, rgb);
         }
         if (cachedNpcX >= 0 && !activeBrother.isEmpty()) {
+            if (cachedNpc != null) {
+                g.drawNpcHull(cachedNpc, rgb);
+            }
+            g.drawTileFill(cachedNpcX, cachedNpcY, rgb, 55, rgb);
             g.drawLootbeam(cachedNpcX, cachedNpcY, rgb);
             g.drawTileOverlay(cachedNpcX, cachedNpcY, rgb, activeBrother);
         } else if (cachedObjX >= 0 && !curTargetObj.isEmpty()) {
+            g.drawTileFill(cachedObjX, cachedObjY, rgb, 55, rgb);
             g.drawTileOverlay(cachedObjX, cachedObjY, rgb, curTargetObj);
         } else if (curTargetX > 0 && curTargetY > 0) {
+            g.drawTileFill(curTargetX, curTargetY, rgb, 55, rgb);
             g.drawLootbeam(curTargetX, curTargetY, rgb);
             g.drawTileOverlay(curTargetX, curTargetY, rgb, curTargetLabel);
         }
