@@ -1,7 +1,7 @@
 // @id skilling-helper
 // @name Skilling Helper
 // @type plugin
-// @version 1.2.1
+// @version 1.2.2
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc Highlights nearby Fishing, Mining, and Woodcutting spots with live XP/hr, gather counts, idle alerts, and full-inventory warnings.
@@ -388,6 +388,8 @@ void rebuildSpots(PluginContext c, String skill) {
                     Map m = new HashMap();
                     m["x"] = npc.worldX;
                     m["y"] = npc.worldY;
+                    m["w"] = 1;
+                    m["h"] = 1;
                     m["dist"] = npc.getDistance();
                     m["label"] = npc.name;
                     found.add(m);
@@ -408,6 +410,8 @@ void rebuildSpots(PluginContext c, String skill) {
                     Map m = new HashMap();
                     m["x"] = so.worldX;
                     m["y"] = so.worldY;
+                    m["w"] = so.sizeX;
+                    m["h"] = so.sizeY;
                     m["dist"] = so.getDistance();
                     m["label"] = so.name;
                     found.add(m);
@@ -573,8 +577,10 @@ void onRenderOverlay(PluginContext c, PluginGraphics g) {
             if (m == null || m["x"] == null || m["y"] == null) continue;
             int sx = m["x"].intValue();
             int sy = m["y"].intValue();
-            g.drawTileFill(sx, sy, cachedRgb, 48, cachedRgb);
-            g.drawTileOverlay(sx, sy, cachedRgb, m["label"] + "");
+            int sw = m["w"] != null ? m["w"].intValue() : 1;
+            int sh = m["h"] != null ? m["h"].intValue() : 1;
+            g.drawTileFill(sx, sy, sw, sh, cachedRgb, 48, cachedRgb);
+            g.drawTileOverlay(sx, sy, sw, sh, cachedRgb, m["label"] + "");
         }
     }
 

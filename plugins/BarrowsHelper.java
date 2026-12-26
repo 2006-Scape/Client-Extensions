@@ -1,7 +1,7 @@
 // @id barrows-helper
 // @name Barrows Helper
 // @type plugin
-// @version 1.7.0
+// @version 1.7.1
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Barrows Helper with brother kill checklist, dig mound highlights, crypt navigation, prayer hints, and chest tracking.
@@ -54,6 +54,8 @@ int cachedNpcX = -1;
 int cachedNpcY = -1;
 int cachedObjX = -1;
 int cachedObjY = -1;
+int cachedObjW = 1;
+int cachedObjH = 1;
 Object cachedPanelRows = null;
 boolean panelDirty = true;
 String lastPanelKey = "";
@@ -562,11 +564,15 @@ void onGameTick(PluginContext ctx) {
 
     cachedObjX = -1;
     cachedObjY = -1;
+    cachedObjW = 1;
+    cachedObjH = 1;
     if (showWorldMarkers && !curTargetObj.isEmpty()) {
         PluginContext.SceneObjectWrapper obj = ctx.findNearestObject(curTargetObj);
         if (obj != null && obj.getDistance() <= 16) {
             cachedObjX = obj.worldX;
             cachedObjY = obj.worldY;
+            cachedObjW = obj.sizeX > 0 ? obj.sizeX : 1;
+            cachedObjH = obj.sizeY > 0 ? obj.sizeY : 1;
         }
     }
 
@@ -618,8 +624,8 @@ void onRenderOverlay(PluginContext ctx, PluginGraphics g) {
             g.drawLootbeam(cachedNpcX, cachedNpcY, rgb);
             g.drawTileOverlay(cachedNpcX, cachedNpcY, rgb, activeBrother);
         } else if (cachedObjX >= 0 && !curTargetObj.isEmpty()) {
-            g.drawTileFill(cachedObjX, cachedObjY, rgb, 55, rgb);
-            g.drawTileOverlay(cachedObjX, cachedObjY, rgb, curTargetObj);
+            g.drawTileFill(cachedObjX, cachedObjY, cachedObjW, cachedObjH, rgb, 55, rgb);
+            g.drawTileOverlay(cachedObjX, cachedObjY, cachedObjW, cachedObjH, rgb, curTargetObj);
         } else if (curTargetX > 0 && curTargetY > 0) {
             g.drawTileFill(curTargetX, curTargetY, rgb, 55, rgb);
             g.drawLootbeam(curTargetX, curTargetY, rgb);

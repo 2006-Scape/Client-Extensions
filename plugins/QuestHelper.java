@@ -1,7 +1,7 @@
 // @id quest-helper
 // @name Quest Helper
 // @type plugin
-// @version 1.9.1
+// @version 1.9.2
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.
@@ -66,9 +66,12 @@ PluginContext.GroundItemWrapper cachedGi = null;
 int cachedRgb = 0x00E5FF;
 int cachedNpcX = -1;
 int cachedNpcY = -1;
+int cachedNpcSize = 1;
 String cachedNpcName = "";
 int cachedObjX = -1;
 int cachedObjY = -1;
+int cachedObjW = 1;
+int cachedObjH = 1;
 int cachedGiX = -1;
 int cachedGiY = -1;
 String cachedGiLabel = "";
@@ -329,7 +332,10 @@ void updateCachedMarkers(PluginContext ctx) {
     cachedObj = null;
     cachedGi = null;
     cachedNpcX = -1;
+    cachedNpcSize = 1;
     cachedObjX = -1;
+    cachedObjW = 1;
+    cachedObjH = 1;
     cachedGiX = -1;
     if (showWorldMarkers) {
         if (showNpcHighlight && !curTargetNpc.isEmpty()) {
@@ -338,6 +344,7 @@ void updateCachedMarkers(PluginContext ctx) {
                 cachedNpc = npc;
                 cachedNpcX = npc.worldX;
                 cachedNpcY = npc.worldY;
+                cachedNpcSize = npc.size > 0 ? npc.size : 1;
                 cachedNpcName = npc.name;
             }
         }
@@ -347,6 +354,8 @@ void updateCachedMarkers(PluginContext ctx) {
                 cachedObj = obj;
                 cachedObjX = obj.worldX;
                 cachedObjY = obj.worldY;
+                cachedObjW = obj.sizeX > 0 ? obj.sizeX : 1;
+                cachedObjH = obj.sizeY > 0 ? obj.sizeY : 1;
             }
         }
         if (showObjectHighlight && !curTargetItem.isEmpty()) {
@@ -1507,17 +1516,17 @@ void onRenderOverlay(PluginContext ctx, PluginGraphics g) {
             if (cachedNpc != null) {
                 g.drawNpcHull(cachedNpc, rgb);
             }
-            g.drawTileFill(cachedNpcX, cachedNpcY, rgb, 50, rgb);
+            g.drawTileFill(cachedNpcX, cachedNpcY, cachedNpcSize, cachedNpcSize, rgb, 50, rgb);
             g.drawLootbeam(cachedNpcX, cachedNpcY, rgb);
-            g.drawTileOverlay(cachedNpcX, cachedNpcY, rgb, cachedNpcName);
+            g.drawTileOverlay(cachedNpcX, cachedNpcY, cachedNpcSize, cachedNpcSize, rgb, cachedNpcName);
             drewEntity = true;
         }
         if (showObjectHighlight && cachedObjX >= 0) {
             if (cachedObj != null) {
                 g.drawObjectOutline(cachedObj, rgb);
             }
-            g.drawTileFill(cachedObjX, cachedObjY, rgb, 50, rgb);
-            g.drawTileOverlay(cachedObjX, cachedObjY, rgb, curTargetObj);
+            g.drawTileFill(cachedObjX, cachedObjY, cachedObjW, cachedObjH, rgb, 50, rgb);
+            g.drawTileOverlay(cachedObjX, cachedObjY, cachedObjW, cachedObjH, rgb, curTargetObj);
             drewEntity = true;
         }
         if (showObjectHighlight && cachedGiX >= 0) {
