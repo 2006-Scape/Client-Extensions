@@ -1,7 +1,7 @@
 // @id skilling-helper
 // @name Skilling Helper
 // @type plugin
-// @version 1.2.0
+// @version 1.2.1
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc Highlights nearby Fishing, Mining, and Woodcutting spots with live XP/hr, gather counts, idle alerts, and full-inventory warnings.
@@ -62,6 +62,7 @@ boolean forceScan = true;
 int cachedRgb = 0x00E5FF;
 List cachedSpots = null;
 Object cachedPanelRows = null;
+String lastPanelKey = "";
 
 boolean toBool(Object val) {
     return val != null && "true".equalsIgnoreCase(val + "");
@@ -95,6 +96,7 @@ void resetSession(PluginContext c) {
         startXpMine = -1;
     }
     cachedPanelRows = null;
+    lastPanelKey = "";
 }
 
 void onStart(PluginContext c) {
@@ -106,6 +108,7 @@ void onStart(PluginContext c) {
 void onStop(PluginContext c) {
     cachedSpots = null;
     cachedPanelRows = null;
+    lastPanelKey = "";
 }
 
 void onLogout() {
@@ -115,6 +118,7 @@ void onLogout() {
     idleCounter = 0;
     cachedSpots = null;
     cachedPanelRows = null;
+    lastPanelKey = "";
 }
 
 void onDisconnect(PluginContext c) {
@@ -461,6 +465,13 @@ void rebuildPanelRows(PluginContext c, String skill) {
 
     String status = invFull ? "INV FULL" : (c.isPlayerIdle() ? "Idle" : "Active");
     int statusCol = invFull ? 0xFF4444 : (c.isPlayerIdle() ? 0xFFCC44 : 0x55FF55);
+    String line1 = noun + ": " + gathered + " (" + formatRate(gathered, elapsed) + ")";
+    String line2 = "XP: +" + xpGained + " (" + formatRate(xpGained, elapsed) + ")";
+    String invText = "Inventory: " + invCount + "/28";
+    String panelKey = skill + "|" + cachedRgb + "|" + status + "|" + statusCol + "|" + line1 + "|" + line2 + "|" + invText + "|" + invFull;
+    if (cachedPanelRows != null && panelKey.equals(lastPanelKey)) {
+        return;
+    }
 
     List rows = c.createList();
     Map header = c.createMap();
@@ -472,15 +483,16 @@ void rebuildPanelRows(PluginContext c, String skill) {
     header.put("rightReserve", 60);
     rows.add(header);
 
-    rows.add(noun + ": " + gathered + " (" + formatRate(gathered, elapsed) + ")");
-    rows.add("XP: +" + xpGained + " (" + formatRate(xpGained, elapsed) + ")");
+    rows.add(line1);
+    rows.add(line2);
 
     Map invRow = c.createMap();
-    invRow.put("text", "Inventory: " + invCount + "/28");
+    invRow.put("text", invText);
     invRow.put("color", invFull ? 0xFF4444 : 0xD0D0D0);
     rows.add(invRow);
 
     cachedPanelRows = rows;
+    lastPanelKey = panelKey;
 }
 
 void onGameTick(PluginContext c) {

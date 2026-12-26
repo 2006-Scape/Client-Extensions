@@ -1,6 +1,6 @@
 // @name Cow Killer
 // @author 2006Scape
-// @version 1.2.0
+// @version 1.2.1
 // @minApi 1.0.0
 // @desc Attacks cows, picks up and buries bones for Prayer XP, and loots cowhides.
 // @type script
@@ -61,6 +61,14 @@ Object recentDrop = null;
 long recentDropTime = 0;
 Object tollArea = null;
 boolean stopForUpdate = false;
+long lastHudMs = 0L;
+String hudLastKey = "";
+String hudStatus = "";
+String hudRuntime = "";
+String hudCows = "";
+String hudCombat = "";
+String hudBones = "";
+String hudHides = "";
 
 void onConfigChanged(key, value) {
     if (key == "attackCows") {
@@ -141,6 +149,8 @@ void onStart(ctx) {
     recentDrop = null;
     recentDropTime = 0;
     stopForUpdate = false;
+    lastHudMs = 0L;
+    hudLastKey = "";
     script.setStatus("Started");
     if (ctx != null) {
         ctx.sendClientMessage("Cow Killer started! Anchor tile: (" + anchorX + ", " + anchorY + ")");
@@ -151,6 +161,8 @@ void onStop(ctx) {
     currentTargetNpcIndex = -1;
     cachedRenderTarget = null;
     lastAttackTime = 0;
+    lastHudMs = 0L;
+    hudLastKey = "";
     if (ctx != null) {
         ctx.sendClientMessage("Cow Killer stopped. Cows killed: " + cowsKilled + ", Bones buried: " + bonesBuried + ", Cowhides: " + cowhidesLooted);
     }
@@ -160,6 +172,8 @@ void onDisconnect(ctx) {
     currentTargetNpcIndex = -1;
     cachedRenderTarget = null;
     lastAttackTime = 0;
+    lastHudMs = 0L;
+    hudLastKey = "";
     recentDrop = null;
     recentDropTime = 0;
     bankingActive = false;
@@ -686,31 +700,49 @@ void onRenderOverlay(ctx, g) {
 
     g.drawPanel(x, y, w, h, "Cow Killer");
 
+    long now = System.currentTimeMillis();
+    String curStatus = script.getStatus();
+    String hudKey = curStatus + "|" + cowsKilled + "|" + combatXpGained + "|" + bonesBuried + "|" + prayerXpGained + "|" + cowhidesLooted + "|" + totalGpValue + "|" + lootBones + "|" + buryBones + "|" + lootCowhides;
+    if (lastHudMs == 0L || (now - lastHudMs) >= 500L || !hudKey.equals(hudLastKey)) {
+        lastHudMs = now;
+        hudLastKey = hudKey;
+        long runSec = Math.max(1, script.getRuntimeMs() / 1000);
+        hudStatus = "Status: " + curStatus;
+        hudRuntime = "Runtime: " + script.getFormattedRuntime();
+        long cowsPerHour = Math.round((cowsKilled * 3600) / runSec);
+        hudCows = "Cows: " + cowsKilled + " (" + cowsPerHour + "/hr)";
+        long xpPerHour = Math.round((combatXpGained * 3600) / runSec);
+        hudCombat = "Combat XP: " + script.formatCompactNumber(combatXpGained) + " (" + script.formatCompactNumber(xpPerHour) + "/hr)";
+        if (lootBones && buryBones) {
+            long prayerXpPerHour = Math.round((prayerXpGained * 3600) / runSec);
+            hudBones = "Bones: " + bonesBuried + " (" + script.formatCompactNumber(prayerXpGained) + " XP, " + script.formatCompactNumber(prayerXpPerHour) + "/hr)";
+        }
+        if (lootCowhides) {
+            long gpPerHour = Math.round((totalGpValue * 3600) / runSec);
+            hudHides = "Hides: " + cowhidesLooted + " (" + script.formatCompactNumber(totalGpValue) + " gp, " + script.formatCompactNumber(gpPerHour) + "/hr)";
+        }
+    }
+
     int lineY = y + 32;
-    g.drawString("Status: " + script.getStatus(), x + 8, lineY, RSColors.WHITE, true);
+    g.drawString(hudStatus, x + 8, lineY, RSColors.WHITE, true);
     lineY += 14;
 
-    g.drawString("Runtime: " + script.getFormattedRuntime(), x + 8, lineY, RSColors.YELLOW, true);
+    g.drawString(hudRuntime, x + 8, lineY, RSColors.YELLOW, true);
     lineY += 14;
 
-    long runSec = Math.max(1, script.getRuntimeMs() / 1000);
-    long cowsPerHour = Math.round((cowsKilled * 3600) / runSec);
-    g.drawString("Cows: " + cowsKilled + " (" + cowsPerHour + "/hr)", x + 8, lineY, RSColors.GREEN, true);
+    g.drawString(hudCows, x + 8, lineY, RSColors.GREEN, true);
     lineY += 14;
 
-    long xpPerHour = Math.round((combatXpGained * 3600) / runSec);
-    g.drawString("Combat XP: " + script.formatCompactNumber(combatXpGained) + " (" + script.formatCompactNumber(xpPerHour) + "/hr)", x + 8, lineY, RSColors.GOLD, true);
+    g.drawString(hudCombat, x + 8, lineY, RSColors.GOLD, true);
 
     if (lootBones && buryBones) {
         lineY += 14;
-        long prayerXpPerHour = Math.round((prayerXpGained * 3600) / runSec);
-        g.drawString("Bones: " + bonesBuried + " (" + script.formatCompactNumber(prayerXpGained) + " XP, " + script.formatCompactNumber(prayerXpPerHour) + "/hr)", x + 8, lineY, RSColors.CYAN, true);
+        g.drawString(hudBones, x + 8, lineY, RSColors.CYAN, true);
     }
 
     if (lootCowhides) {
         lineY += 14;
-        long gpPerHour = Math.round((totalGpValue * 3600) / runSec);
-        g.drawString("Hides: " + cowhidesLooted + " (" + script.formatCompactNumber(totalGpValue) + " gp, " + script.formatCompactNumber(gpPerHour) + "/hr)", x + 8, lineY, RSColors.GOLD, true);
+        g.drawString(hudHides, x + 8, lineY, RSColors.GOLD, true);
     }
 
     if (anchorX != -1 && anchorY != -1) {

@@ -1,6 +1,6 @@
 // @name Auto Walker
 // @author 2006Scape
-// @version 1.2.0
+// @version 1.2.1
 // @minApi 1.0.0
 // @desc Automatically walks/runs to a selected destination using smart pathing and the F2P road network.
 // @type script
@@ -15,6 +15,13 @@ boolean showDebugPath = true;
 int targetX = 3222;
 int targetY = 3218;
 boolean stopForUpdate = false;
+Object cachedRenderPath = null;
+long lastHudMs = 0L;
+String hudLastKey = "";
+String hudStatus = "";
+String hudTarget = "";
+String hudDistOrRuntime = "";
+boolean hudLoggedIn = false;
 
 void resolveDestination() {
     if (destination == "Lumbridge Castle") {
@@ -105,6 +112,9 @@ void onConfigChanged(key, value) {
 
 void onStart(ctx) {
     stopForUpdate = false;
+    cachedRenderPath = null;
+    lastHudMs = 0L;
+    hudLastKey = "";
     resolveDestination();
     script.setStatus("Walking to " + destination);
     if (ctx != null) {
@@ -113,6 +123,9 @@ void onStart(ctx) {
 }
 
 void onStop(ctx) {
+    cachedRenderPath = null;
+    lastHudMs = 0L;
+    hudLastKey = "";
     if (ctx != null) {
         ctx.sendClientMessage("Auto Walker stopped.");
     }
@@ -120,6 +133,9 @@ void onStop(ctx) {
 
 void onDisconnect(ctx) {
     stopForUpdate = false;
+    cachedRenderPath = null;
+    lastHudMs = 0L;
+    hudLastKey = "";
     script.clearWait();
 }
 
@@ -177,25 +193,41 @@ void onRenderOverlay(ctx, g) {
 
     g.drawPanel(x, y, w, h, "Auto Walker");
 
+    long now = System.currentTimeMillis();
+    String curStatus = script.getStatus();
+    boolean loggedIn = (ctx != null && ctx.isLoggedIn());
+    int dist = loggedIn ? ctx.distanceTo(targetX, targetY) : -1;
+    String hudKey = curStatus + "|" + destination + "|" + loggedIn + "|" + dist;
+    if (lastHudMs == 0L || (now - lastHudMs) >= 500L || !hudKey.equals(hudLastKey)) {
+        lastHudMs = now;
+        hudLastKey = hudKey;
+        hudLoggedIn = loggedIn;
+        hudStatus = "Status: " + curStatus;
+        hudTarget = "Target: " + destination;
+        hudDistOrRuntime = loggedIn ? ("Distance: " + dist + " tiles") : ("Runtime: " + script.getFormattedRuntime());
+    }
+
     int lineY = y + 32;
-    g.drawString("Status: " + script.getStatus(), x + 8, lineY, RSColors.WHITE, true);
+    g.drawString(hudStatus, x + 8, lineY, RSColors.WHITE, true);
     lineY += 14;
 
-    g.drawString("Target: " + destination, x + 8, lineY, RSColors.CYAN, true);
+    g.drawString(hudTarget, x + 8, lineY, RSColors.CYAN, true);
     lineY += 14;
 
-    if (ctx != null && ctx.isLoggedIn()) {
-        int dist = ctx.distanceTo(targetX, targetY);
-        g.drawString("Distance: " + dist + " tiles", x + 8, lineY, RSColors.GREEN, true);
+    if (hudLoggedIn) {
+        g.drawString(hudDistOrRuntime, x + 8, lineY, RSColors.GREEN, true);
     } else {
-        g.drawString("Runtime: " + script.getFormattedRuntime(), x + 8, lineY, RSColors.YELLOW, true);
+        g.drawString(hudDistOrRuntime, x + 8, lineY, RSColors.YELLOW, true);
     }
 
     g.drawTileFill(targetX, targetY, 0x00ff00, 55, 0x00ff00);
     g.drawTileOverlay(targetX, targetY, 0x00ff00, destination);
 
     if (showDebugPath && ctx != null) {
-        g.drawPathOverlay(ctx.getLastComputedPath(), 0x00ffff);
+        cachedRenderPath = ctx.getLastComputedPath();
+        g.drawPathOverlay(cachedRenderPath, 0x00ffff);
+    } else {
+        cachedRenderPath = null;
     }
 }
 
@@ -203,13 +235,10 @@ void onRenderMinimap(ctx, g) {
     if (ctx == null || g == null || !ctx.isLoggedIn()) {
         return;
     }
-    if (showDebugPath) {
-        Object path = ctx.getLastComputedPath();
-        if (path != null) {
-            for (Object step : path) {
-                if (step != null) {
-                    g.drawMinimapDot(step[0], step[1], 0x00ffff);
-                }
+    if (showDebugPath && cachedRenderPath != null) {
+        for (Object step : cachedRenderPath) {
+            if (step != null) {
+                g.drawMinimapDot(step[0], step[1], 0x00ffff);
             }
         }
     }

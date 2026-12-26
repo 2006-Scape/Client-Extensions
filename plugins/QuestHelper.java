@@ -1,7 +1,7 @@
 // @id quest-helper
 // @name Quest Helper
 // @type plugin
-// @version 1.9.0
+// @version 1.9.1
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.
@@ -84,6 +84,7 @@ int cachedReqCol3 = 0xFF6666;
 String cachedReqText4 = "";
 int cachedReqCol4 = 0xFF6666;
 Object cachedPanelRows = null;
+String lastPanelKey = "";
 int tickCounter = 0;
 boolean forceRefresh = true;
 int cachedCompletedQuests = 0;
@@ -140,6 +141,7 @@ void onDisconnect(PluginContext ctx) {
     cachedObjX = -1;
     cachedGiX = -1;
     cachedPanelRows = null;
+    lastPanelKey = "";
     cachedDialogueOpts = null;
     dialogueOptsDirty = true;
     cachedTabBounds = null;
@@ -393,8 +395,23 @@ void updateCachedMarkers(PluginContext ctx) {
         else { cachedReqText4 = "[ ] " + reqName4; cachedReqCol4 = 0xFF6666; }
     }
 
-    java.util.List rows = ctx.createList();
     cachedCompletedQuests = countCompletedQuests(ctx);
+    boolean showGoRow = curTargetX > 0 && curTargetY > 0;
+    String panelKey = curQuestName + "|" + curStatusText + "|" + curStatusColor
+            + "|" + curStepLine1 + "|" + curStepLine2 + "|" + curStepLine3
+            + "|" + showDialogueHints + "|" + cachedDlgLine
+            + "|" + showItemChecklist + "|" + reqCount
+            + "|" + cachedReqText1 + "|" + cachedReqCol1
+            + "|" + cachedReqText2 + "|" + cachedReqCol2
+            + "|" + cachedReqText3 + "|" + cachedReqCol3
+            + "|" + cachedReqText4 + "|" + cachedReqCol4
+            + "|" + showGoRow + "|" + cachedGoLine + "|" + cachedRgb
+            + "|" + cachedCompletedQuests;
+    if (cachedPanelRows != null && panelKey.equals(lastPanelKey)) {
+        return;
+    }
+
+    java.util.List rows = ctx.createList();
     java.util.Map header = ctx.createMap();
     header.put("text", curQuestName);
     header.put("color", 0xFFD700);
@@ -464,6 +481,7 @@ void updateCachedMarkers(PluginContext ctx) {
         rows.add(goRow);
     }
     cachedPanelRows = rows;
+    lastPanelKey = panelKey;
 }
 
 void readJournalIfOpen(PluginContext ctx) {

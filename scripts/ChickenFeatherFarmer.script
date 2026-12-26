@@ -1,6 +1,6 @@
 // @name Chicken Feather Farmer
 // @author 2006Scape
-// @version 1.1.0
+// @version 1.1.1
 // @minApi 1.0.0
 // @desc Automatically loots feathers, attacks chickens, and buries bones at the Lumbridge chicken coop.
 // @type script
@@ -35,6 +35,14 @@ long lastAttackTime = 0;
 Object recentDrop = null;
 long recentDropTime = 0;
 boolean stopForUpdate = false;
+long lastHudMs = 0L;
+String hudLastKey = "";
+String hudStatus = "";
+String hudRuntime = "";
+String hudFeathers = "";
+String hudChickens = "";
+String hudCombat = "";
+String hudBones = "";
 
 void onConfigChanged(key, value) {
     if (key == "lootFeathers") {
@@ -69,6 +77,8 @@ void onStart(ctx) {
     recentDrop = null;
     recentDropTime = 0;
     stopForUpdate = false;
+    lastHudMs = 0L;
+    hudLastKey = "";
     script.setStatus("Started");
     if (ctx != null) {
         ctx.sendClientMessage("Chicken Feather Farmer started! Anchor: (" + anchorX + ", " + anchorY + ")");
@@ -79,6 +89,8 @@ void onStop(ctx) {
     currentTargetNpcIndex = -1;
     cachedRenderTarget = null;
     lastAttackTime = 0;
+    lastHudMs = 0L;
+    hudLastKey = "";
     if (ctx != null) {
         ctx.sendClientMessage("Chicken Feather Farmer stopped. Feathers looted: " + feathersLooted);
     }
@@ -88,6 +100,8 @@ void onDisconnect(ctx) {
     currentTargetNpcIndex = -1;
     cachedRenderTarget = null;
     lastAttackTime = 0;
+    lastHudMs = 0L;
+    hudLastKey = "";
     recentDrop = null;
     recentDropTime = 0;
     script.clearWait();
@@ -333,28 +347,44 @@ void onRenderOverlay(ctx, g) {
 
     g.drawPanel(x, y, w, h, "Feather Farmer");
 
+    long now = System.currentTimeMillis();
+    String curStatus = script.getStatus();
+    String hudKey = curStatus + "|" + feathersLooted + "|" + chickensAttacked + "|" + combatXpGained + "|" + bonesBuried + "|" + prayerXpGained + "|" + buryBones;
+    if (lastHudMs == 0L || (now - lastHudMs) >= 500L || !hudKey.equals(hudLastKey)) {
+        lastHudMs = now;
+        hudLastKey = hudKey;
+        long runSec = Math.max(1, script.getRuntimeMs() / 1000);
+        hudStatus = "Status: " + curStatus;
+        hudRuntime = "Runtime: " + script.getFormattedRuntime();
+        long feathersPerHour = Math.round((feathersLooted * 3600) / runSec);
+        hudFeathers = "Feathers: " + feathersLooted + " (" + feathersPerHour + "/hr)";
+        hudChickens = "Chickens: " + chickensAttacked;
+        long xpPerHour = Math.round((combatXpGained * 3600) / runSec);
+        hudCombat = "Combat XP: " + script.formatCompactNumber(combatXpGained) + " (" + script.formatCompactNumber(xpPerHour) + "/hr)";
+        if (buryBones) {
+            long prayerXpPerHour = Math.round((prayerXpGained * 3600) / runSec);
+            hudBones = "Bones: " + bonesBuried + " (" + script.formatCompactNumber(prayerXpGained) + " XP, " + script.formatCompactNumber(prayerXpPerHour) + "/hr)";
+        }
+    }
+
     int lineY = y + 32;
-    g.drawString("Status: " + script.getStatus(), x + 8, lineY, RSColors.WHITE, true);
+    g.drawString(hudStatus, x + 8, lineY, RSColors.WHITE, true);
     lineY += 14;
 
-    g.drawString("Runtime: " + script.getFormattedRuntime(), x + 8, lineY, RSColors.YELLOW, true);
+    g.drawString(hudRuntime, x + 8, lineY, RSColors.YELLOW, true);
     lineY += 14;
 
-    long runSec = Math.max(1, script.getRuntimeMs() / 1000);
-    long feathersPerHour = Math.round((feathersLooted * 3600) / runSec);
-    g.drawString("Feathers: " + feathersLooted + " (" + feathersPerHour + "/hr)", x + 8, lineY, RSColors.GREEN, true);
+    g.drawString(hudFeathers, x + 8, lineY, RSColors.GREEN, true);
     lineY += 14;
 
-    g.drawString("Chickens: " + chickensAttacked, x + 8, lineY, RSColors.CYAN, true);
+    g.drawString(hudChickens, x + 8, lineY, RSColors.CYAN, true);
     lineY += 14;
 
-    long xpPerHour = Math.round((combatXpGained * 3600) / runSec);
-    g.drawString("Combat XP: " + script.formatCompactNumber(combatXpGained) + " (" + script.formatCompactNumber(xpPerHour) + "/hr)", x + 8, lineY, RSColors.GOLD, true);
+    g.drawString(hudCombat, x + 8, lineY, RSColors.GOLD, true);
 
     if (buryBones) {
         lineY += 14;
-        long prayerXpPerHour = Math.round((prayerXpGained * 3600) / runSec);
-        g.drawString("Bones: " + bonesBuried + " (" + script.formatCompactNumber(prayerXpGained) + " XP, " + script.formatCompactNumber(prayerXpPerHour) + "/hr)", x + 8, lineY, RSColors.CYAN, true);
+        g.drawString(hudBones, x + 8, lineY, RSColors.CYAN, true);
     }
 
     if (anchorX != -1 && anchorY != -1) {
