@@ -1,7 +1,7 @@
 // @id skilling-helper
 // @name Skilling Helper
 // @type plugin
-// @version 1.2.2
+// @version 1.2.3
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc Highlights nearby Fishing, Mining, and Woodcutting spots with live XP/hr, gather counts, idle alerts, and full-inventory warnings.
@@ -41,9 +41,9 @@ boolean idleAlertSent = false;
 boolean fullInvAlertSent = false;
 int idleCounter = 0;
 
-int startXpWc = -1;
-int startXpFish = -1;
-int startXpMine = -1;
+int xpGainedWc = 0;
+int xpGainedFish = 0;
+int xpGainedMine = 0;
 long sessionStartMs = 0L;
 
 int gatheredWc = 0;
@@ -82,19 +82,14 @@ void resetSession(PluginContext c) {
     gatheredWc = 0;
     gatheredFish = 0;
     gatheredMine = 0;
-    sessionStartMs = System.currentTimeMillis();
+    xpGainedWc = 0;
+    xpGainedFish = 0;
+    xpGainedMine = 0;
+    sessionStartMs = 0L;
     idleCounter = 0;
+    idleSinceMs = 0L;
     idleAlertSent = false;
     fullInvAlertSent = false;
-    if (c != null && c.isLoggedIn()) {
-        startXpWc = c.getSkillXp(SKILL_WOODCUTTING);
-        startXpFish = c.getSkillXp(SKILL_FISHING);
-        startXpMine = c.getSkillXp(SKILL_MINING);
-    } else {
-        startXpWc = -1;
-        startXpFish = -1;
-        startXpMine = -1;
-    }
     cachedPanelRows = null;
     lastPanelKey = "";
 }
@@ -112,13 +107,23 @@ void onStop(PluginContext c) {
 }
 
 void onLogout() {
+    detectedSkill = "";
     wasWorking = false;
+    idleSinceMs = 0L;
     idleAlertSent = false;
     fullInvAlertSent = false;
     idleCounter = 0;
+    gatheredWc = 0;
+    gatheredFish = 0;
+    gatheredMine = 0;
+    xpGainedWc = 0;
+    xpGainedFish = 0;
+    xpGainedMine = 0;
+    sessionStartMs = 0L;
     cachedSpots = null;
     cachedPanelRows = null;
     lastPanelKey = "";
+    lastScanSkill = "";
 }
 
 void onDisconnect(PluginContext c) {
@@ -192,6 +197,7 @@ void onChatMessage(int type, String sender, String message) {
     if (message == null) return;
     String m = message.toLowerCase();
     if (m.contains("you get some ") && m.contains("logs")) {
+        if (sessionStartMs == 0L) sessionStartMs = System.currentTimeMillis();
         gatheredWc++;
         detectedSkill = "Woodcutting";
         wasWorking = true;
@@ -201,12 +207,14 @@ void onChatMessage(int type, String sender, String message) {
         lastPanelMs = 0L;
         forceScan = true;
     } else if (m.contains("you swing your axe")) {
+        if (sessionStartMs == 0L) sessionStartMs = System.currentTimeMillis();
         detectedSkill = "Woodcutting";
         wasWorking = true;
         idleCounter = 0;
         idleSinceMs = 0L;
         idleAlertSent = false;
     } else if (m.contains("you manage to mine") || m.contains("you get some ") && m.contains("ore")) {
+        if (sessionStartMs == 0L) sessionStartMs = System.currentTimeMillis();
         gatheredMine++;
         detectedSkill = "Mining";
         wasWorking = true;
@@ -216,12 +224,14 @@ void onChatMessage(int type, String sender, String message) {
         lastPanelMs = 0L;
         forceScan = true;
     } else if (m.contains("you swing your pick")) {
+        if (sessionStartMs == 0L) sessionStartMs = System.currentTimeMillis();
         detectedSkill = "Mining";
         wasWorking = true;
         idleCounter = 0;
         idleSinceMs = 0L;
         idleAlertSent = false;
     } else if (m.contains("you catch a ") || m.contains("you catch some ")) {
+        if (sessionStartMs == 0L) sessionStartMs = System.currentTimeMillis();
         gatheredFish++;
         detectedSkill = "Fishing";
         wasWorking = true;
@@ -230,6 +240,7 @@ void onChatMessage(int type, String sender, String message) {
         idleAlertSent = false;
         lastPanelMs = 0L;
     } else if (m.contains("you cast out") || m.contains("you attempt to catch")) {
+        if (sessionStartMs == 0L) sessionStartMs = System.currentTimeMillis();
         detectedSkill = "Fishing";
         wasWorking = true;
         idleCounter = 0;
@@ -238,16 +249,23 @@ void onChatMessage(int type, String sender, String message) {
     }
 }
 
-void onSkillUpdate(PluginContext c, int skillId, int xp, int level) {
+void onXpGained(PluginContext c, int skillId, int deltaXp) {
+    if (deltaXp <= 0) return;
     if (skillId == SKILL_WOODCUTTING) {
-        if (startXpWc < 0) startXpWc = xp;
-        else if (xp > startXpWc) { detectedSkill = "Woodcutting"; lastPanelMs = 0L; }
+        if (sessionStartMs == 0L) sessionStartMs = System.currentTimeMillis();
+        xpGainedWc += deltaXp;
+        detectedSkill = "Woodcutting";
+        lastPanelMs = 0L;
     } else if (skillId == SKILL_FISHING) {
-        if (startXpFish < 0) startXpFish = xp;
-        else if (xp > startXpFish) { detectedSkill = "Fishing"; lastPanelMs = 0L; }
+        if (sessionStartMs == 0L) sessionStartMs = System.currentTimeMillis();
+        xpGainedFish += deltaXp;
+        detectedSkill = "Fishing";
+        lastPanelMs = 0L;
     } else if (skillId == SKILL_MINING) {
-        if (startXpMine < 0) startXpMine = xp;
-        else if (xp > startXpMine) { detectedSkill = "Mining"; lastPanelMs = 0L; }
+        if (sessionStartMs == 0L) sessionStartMs = System.currentTimeMillis();
+        xpGainedMine += deltaXp;
+        detectedSkill = "Mining";
+        lastPanelMs = 0L;
     }
 }
 
@@ -438,32 +456,24 @@ void rebuildPanelRows(PluginContext c, String skill) {
         cachedPanelRows = null;
         return;
     }
-    int curXp = 0;
-    int startXp = 0;
+    int xpGained = 0;
     int gathered = 0;
     String noun = "Caught";
     if ("Woodcutting".equals(skill)) {
-        curXp = c.getSkillXp(SKILL_WOODCUTTING);
-        if (startXpWc < 0) startXpWc = curXp;
-        startXp = startXpWc;
+        xpGained = xpGainedWc;
         gathered = gatheredWc;
         noun = "Logs";
     } else if ("Mining".equals(skill)) {
-        curXp = c.getSkillXp(SKILL_MINING);
-        if (startXpMine < 0) startXpMine = curXp;
-        startXp = startXpMine;
+        xpGained = xpGainedMine;
         gathered = gatheredMine;
         noun = "Ores";
     } else {
-        curXp = c.getSkillXp(SKILL_FISHING);
-        if (startXpFish < 0) startXpFish = curXp;
-        startXp = startXpFish;
+        xpGained = xpGainedFish;
         gathered = gatheredFish;
         noun = "Fish";
     }
 
-    long elapsed = Math.max(1L, System.currentTimeMillis() - sessionStartMs);
-    int xpGained = Math.max(0, curXp - startXp);
+    long elapsed = (sessionStartMs == 0L) ? 0L : Math.max(1L, System.currentTimeMillis() - sessionStartMs);
     int invCount = c.getInventoryCount();
     boolean invFull = c.isInventoryFull();
 
@@ -511,13 +521,6 @@ void onGameTick(PluginContext c) {
         return;
     }
     lastTickCheckMs = now;
-
-    if (sessionStartMs == 0L) {
-        resetSession(c);
-    }
-    if (startXpWc < 0) startXpWc = c.getSkillXp(SKILL_WOODCUTTING);
-    if (startXpFish < 0) startXpFish = c.getSkillXp(SKILL_FISHING);
-    if (startXpMine < 0) startXpMine = c.getSkillXp(SKILL_MINING);
 
     String skill = getActiveSkill();
 
