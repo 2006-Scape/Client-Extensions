@@ -1,7 +1,7 @@
 // @id skilling-helper
 // @name Skilling Helper
 // @type plugin
-// @version 1.2.3
+// @version 1.2.4
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc Highlights nearby Fishing, Mining, and Woodcutting spots with live XP/hr, gather counts, idle alerts, and full-inventory warnings.
@@ -50,6 +50,16 @@ int gatheredWc = 0;
 int gatheredFish = 0;
 int gatheredMine = 0;
 
+boolean invTracked = false;
+boolean invDirty = true;
+int lastLogCount = 0;
+int lastOreCount = 0;
+int lastFishCount = 0;
+long lastWcActivityMs = 0L;
+long lastMineActivityMs = 0L;
+long lastFishActivityMs = 0L;
+long lastInterfaceOpenMs = 0L;
+
 int scanTickCounter = 0;
 long lastScanMs = 0L;
 long lastPanelMs = 0L;
@@ -90,6 +100,12 @@ void resetSession(PluginContext c) {
     idleSinceMs = 0L;
     idleAlertSent = false;
     fullInvAlertSent = false;
+    invTracked = false;
+    invDirty = true;
+    lastWcActivityMs = 0L;
+    lastMineActivityMs = 0L;
+    lastFishActivityMs = 0L;
+    lastInterfaceOpenMs = 0L;
     cachedPanelRows = null;
     lastPanelKey = "";
 }
@@ -120,6 +136,15 @@ void onLogout() {
     xpGainedFish = 0;
     xpGainedMine = 0;
     sessionStartMs = 0L;
+    invTracked = false;
+    invDirty = true;
+    lastLogCount = 0;
+    lastOreCount = 0;
+    lastFishCount = 0;
+    lastWcActivityMs = 0L;
+    lastMineActivityMs = 0L;
+    lastFishActivityMs = 0L;
+    lastInterfaceOpenMs = 0L;
     cachedSpots = null;
     cachedPanelRows = null;
     lastPanelKey = "";
@@ -193,12 +218,116 @@ boolean isMiningObject(String nameLower) {
             || nameLower.contains("clay");
 }
 
-void onChatMessage(int type, String sender, String message) {
-    if (message == null) return;
-    String m = message.toLowerCase();
-    if (m.contains("you get some ") && m.contains("logs")) {
-        if (sessionStartMs == 0L) sessionStartMs = System.currentTimeMillis();
-        gatheredWc++;
+String getSkillForAnim(int animId) {
+    if (animId == 879 || animId == 877 || animId == 875 || animId == 873
+            || animId == 871 || animId == 869 || animId == 867
+            || animId == 2846 || animId == 10251) {
+        return "Woodcutting";
+    }
+    if (animId == 624 || animId == 625 || animId == 626
+            || animId == 627 || animId == 628 || animId == 629) {
+        return "Mining";
+    }
+    if (animId == 618 || animId == 619 || animId == 620
+            || animId == 621 || animId == 622) {
+        return "Fishing";
+    }
+    return "";
+}
+
+boolean isWoodcuttingItemId(int id) {
+    return id == 1511 || id == 1521 || id == 1519 || id == 1517 || id == 1515 || id == 1513
+            || id == 2862 || id == 6332 || id == 6333 || id == 771 || id == 3239;
+}
+
+boolean isMiningItemId(int id) {
+    return id == 434 || id == 436 || id == 438 || id == 440 || id == 442 || id == 444
+            || id == 447 || id == 449 || id == 451 || id == 453 || id == 668
+            || id == 1436 || id == 7936
+            || id == 6971 || id == 6973 || id == 6975 || id == 6977 || id == 6979 || id == 6981 || id == 6983
+            || id == 1617 || id == 1619 || id == 1621 || id == 1623 || id == 1625 || id == 1627 || id == 1629;
+}
+
+boolean isFishingItemId(int id) {
+    return id == 317 || id == 321 || id == 327 || id == 345 || id == 353
+            || id == 335 || id == 331 || id == 341 || id == 363 || id == 349
+            || id == 359 || id == 371 || id == 377 || id == 7944 || id == 383
+            || id == 389 || id == 395;
+}
+
+void markSkillActivity(String skill, long now) {
+    if ("Woodcutting".equals(skill)) {
+        lastWcActivityMs = now;
+    } else if ("Mining".equals(skill)) {
+        lastMineActivityMs = now;
+    } else if ("Fishing".equals(skill)) {
+        lastFishActivityMs = now;
+    } else {
+        return;
+    }
+    detectedSkill = skill;
+    wasWorking = true;
+    idleCounter = 0;
+    idleSinceMs = 0L;
+    idleAlertSent = false;
+    if (sessionStartMs == 0L) {
+        sessionStartMs = now;
+    }
+}
+
+int[] countResourceItems(PluginContext c) {
+    int logs = 0;
+    int ores = 0;
+    int fish = 0;
+    List items = c.getInventoryItems();
+    if (items != null) {
+        for (Object obj : items) {
+            PluginContext.InventoryItemWrapper item = obj;
+            if (item == null || item.amount != 1) continue;
+            if (isWoodcuttingItemId(item.id)) {
+                logs++;
+            } else if (isMiningItemId(item.id)) {
+                ores++;
+            } else if (isFishingItemId(item.id)) {
+                fish++;
+            }
+        }
+    }
+    return new int[]{logs, ores, fish};
+}
+
+void processInventoryDelta(PluginContext c, long now) {
+    boolean blockedUi = c.getOpenInterfaceId() != -1 || c.isBankOpen() || c.isShopOpen() || c.isTradeOpen();
+    if (blockedUi) {
+        lastInterfaceOpenMs = now;
+    }
+    String curAnimSkill = getSkillForAnim(c.getPlayerAnim());
+    if (!curAnimSkill.isEmpty()) {
+        markSkillActivity(curAnimSkill, now);
+    }
+    int[] counts = countResourceItems(c);
+    int curLogs = counts[0];
+    int curOres = counts[1];
+    int curFish = counts[2];
+    if (!invTracked || blockedUi || (now - lastInterfaceOpenMs) < 1000L) {
+        lastLogCount = curLogs;
+        lastOreCount = curOres;
+        lastFishCount = curFish;
+        invTracked = true;
+        invDirty = false;
+        return;
+    }
+    int dLogs = curLogs - lastLogCount;
+    int dOres = curOres - lastOreCount;
+    int dFish = curFish - lastFishCount;
+    lastLogCount = curLogs;
+    lastOreCount = curOres;
+    lastFishCount = curFish;
+    invDirty = false;
+
+    if (dLogs > 0 && dLogs <= 2 && (now - lastWcActivityMs) <= 4500L) {
+        if (sessionStartMs == 0L) sessionStartMs = now;
+        gatheredWc += dLogs;
         detectedSkill = "Woodcutting";
         wasWorking = true;
         idleCounter = 0;
@@ -206,16 +335,10 @@ void onChatMessage(int type, String sender, String message) {
         idleAlertSent = false;
         lastPanelMs = 0L;
         forceScan = true;
-    } else if (m.contains("you swing your axe")) {
-        if (sessionStartMs == 0L) sessionStartMs = System.currentTimeMillis();
-        detectedSkill = "Woodcutting";
-        wasWorking = true;
-        idleCounter = 0;
-        idleSinceMs = 0L;
-        idleAlertSent = false;
-    } else if (m.contains("you manage to mine") || m.contains("you get some ") && m.contains("ore")) {
-        if (sessionStartMs == 0L) sessionStartMs = System.currentTimeMillis();
-        gatheredMine++;
+    }
+    if (dOres > 0 && dOres <= 2 && (now - lastMineActivityMs) <= 4500L) {
+        if (sessionStartMs == 0L) sessionStartMs = now;
+        gatheredMine += dOres;
         detectedSkill = "Mining";
         wasWorking = true;
         idleCounter = 0;
@@ -223,58 +346,57 @@ void onChatMessage(int type, String sender, String message) {
         idleAlertSent = false;
         lastPanelMs = 0L;
         forceScan = true;
-    } else if (m.contains("you swing your pick")) {
-        if (sessionStartMs == 0L) sessionStartMs = System.currentTimeMillis();
-        detectedSkill = "Mining";
-        wasWorking = true;
-        idleCounter = 0;
-        idleSinceMs = 0L;
-        idleAlertSent = false;
-    } else if (m.contains("you catch a ") || m.contains("you catch some ")) {
-        if (sessionStartMs == 0L) sessionStartMs = System.currentTimeMillis();
-        gatheredFish++;
+    }
+    if (dFish > 0 && dFish <= 2 && (now - lastFishActivityMs) <= 4500L) {
+        if (sessionStartMs == 0L) sessionStartMs = now;
+        gatheredFish += dFish;
         detectedSkill = "Fishing";
         wasWorking = true;
         idleCounter = 0;
         idleSinceMs = 0L;
         idleAlertSent = false;
         lastPanelMs = 0L;
-    } else if (m.contains("you cast out") || m.contains("you attempt to catch")) {
-        if (sessionStartMs == 0L) sessionStartMs = System.currentTimeMillis();
-        detectedSkill = "Fishing";
-        wasWorking = true;
-        idleCounter = 0;
-        idleSinceMs = 0L;
-        idleAlertSent = false;
     }
 }
 
 void onXpGained(PluginContext c, int skillId, int deltaXp) {
     if (deltaXp <= 0) return;
+    long now = System.currentTimeMillis();
     if (skillId == SKILL_WOODCUTTING) {
-        if (sessionStartMs == 0L) sessionStartMs = System.currentTimeMillis();
+        markSkillActivity("Woodcutting", now);
         xpGainedWc += deltaXp;
-        detectedSkill = "Woodcutting";
         lastPanelMs = 0L;
     } else if (skillId == SKILL_FISHING) {
-        if (sessionStartMs == 0L) sessionStartMs = System.currentTimeMillis();
+        markSkillActivity("Fishing", now);
         xpGainedFish += deltaXp;
-        detectedSkill = "Fishing";
         lastPanelMs = 0L;
     } else if (skillId == SKILL_MINING) {
-        if (sessionStartMs == 0L) sessionStartMs = System.currentTimeMillis();
+        markSkillActivity("Mining", now);
         xpGainedMine += deltaXp;
-        detectedSkill = "Mining";
         lastPanelMs = 0L;
     }
 }
 
 void onAnimationChanged(PluginContext c, int animId) {
-    if (animId > 0) {
+    String skill = getSkillForAnim(animId);
+    if (!skill.isEmpty()) {
+        markSkillActivity(skill, System.currentTimeMillis());
+        lastPanelMs = 0L;
+    } else if (animId > 0) {
         idleCounter = 0;
         idleSinceMs = 0L;
         idleAlertSent = false;
     }
+}
+
+void onInterfaceOpened(PluginContext c, int interfaceId) {
+    lastInterfaceOpenMs = System.currentTimeMillis();
+    invDirty = true;
+}
+
+void onInterfaceClosed(PluginContext c, int interfaceId) {
+    lastInterfaceOpenMs = System.currentTimeMillis();
+    invDirty = true;
 }
 
 void onObjectDespawned(PluginContext c, int worldX, int worldY, int plane, int type) {
@@ -316,6 +438,7 @@ void onNpcChanged(PluginContext c, int npcIndex, int oldNpcId, int newNpcId) {
 }
 
 void onInventoryChanged(PluginContext c, int slot, int oldId, int oldAmount, int newId, int newAmount) {
+    invDirty = true;
     lastPanelMs = 0L;
     if (c == null || !c.isLoggedIn()) return;
     String skill = getActiveSkill();
@@ -517,10 +640,22 @@ void onGameTick(PluginContext c) {
     }
 
     long now = System.currentTimeMillis();
-    if (!forceScan && (now - lastTickCheckMs) < 250L) {
+    if (!forceScan && !invDirty && (now - lastTickCheckMs) < 250L) {
         return;
     }
     lastTickCheckMs = now;
+
+    String curAnimSkill = getSkillForAnim(c.getPlayerAnim());
+    if (!curAnimSkill.isEmpty()) {
+        markSkillActivity(curAnimSkill, now);
+    }
+    if (c.getOpenInterfaceId() != -1 || c.isBankOpen() || c.isShopOpen() || c.isTradeOpen()) {
+        lastInterfaceOpenMs = now;
+        invDirty = true;
+    }
+    if (!invTracked || invDirty) {
+        processInventoryDelta(c, now);
+    }
 
     String skill = getActiveSkill();
 

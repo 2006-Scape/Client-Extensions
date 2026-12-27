@@ -103,7 +103,7 @@
     {
       "id": "skilling-helper",
       "name": "Skilling Helper",
-      "version": "1.2.3",
+      "version": "1.2.4",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",
