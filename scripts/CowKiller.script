@@ -4,6 +4,7 @@
 // @minApi 1.0.0
 // @desc Attacks cows, picks up and buries bones for Prayer XP, and loots cowhides.
 // @type script
+// @category Combat
 // @command cow,cows,cowkiller
 // @config attackCows|Attack Cows|bool|true|section:Combat
 // @config attackCalves|Attack Calves|bool|true|section:Combat

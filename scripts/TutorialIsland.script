@@ -4,6 +4,7 @@
 // @minApi 1.0.0
 // @desc Completes Tutorial Island (varp 281 stages 0..1000) automatically to Lumbridge.
 // @type script
+// @category Quests
 // @config acceptDefaults|Accept Default Appearance|bool|true
 // @config showOverlay|Show Status Overlay|bool|true
 

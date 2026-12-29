@@ -1,6 +1,7 @@
 // @id ground-items
 // @name Ground Items
 // @type plugin
+// @category Utility
 // @version 1.6.1
 // @minApi 1.0.0
 // @author 2006Scape

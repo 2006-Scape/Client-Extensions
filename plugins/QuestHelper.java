@@ -1,6 +1,7 @@
 // @id quest-helper
 // @name Quest Helper
 // @type plugin
+// @category Quests
 // @version 1.9.3
 // @minApi 1.0.0
 // @author 2006Scape

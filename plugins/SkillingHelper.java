@@ -1,6 +1,7 @@
 // @id skilling-helper
 // @name Skilling Helper
 // @type plugin
+// @category Skilling
 // @version 1.2.5
 // @minApi 1.0.0
 // @author 2006Scape

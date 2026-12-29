@@ -4,6 +4,7 @@
 // @minApi 1.0.0
 // @desc Automatically loots feathers, attacks chickens, and buries bones at the Lumbridge chicken coop.
 // @type script
+// @category Combat
 // @command feather,featherfarmer
 // @config lootFeathers|Loot Feathers|bool|true
 // @config attackChickens|Attack Chickens|bool|true

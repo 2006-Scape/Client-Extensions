@@ -1,6 +1,7 @@
 // @id menu-entry-swapper
 // @name Menu Entry Swapper
 // @type plugin
+// @category Utility
 // @version 1.8.1
 // @minApi 1.0.0
 // @author 2006Scape

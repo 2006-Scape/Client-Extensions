@@ -4,6 +4,7 @@
 // @minApi 1.0.0
 // @desc Chops selected tree types and optionally burns or drops logs
 // @type script
+// @category Skilling
 // @config treeType|Tree Type|choice|Tree|Tree,Oak,Willow,Maple,Yew,Magic
 // @config logAction|Log Action|choice|Drop|Drop,Burn
 

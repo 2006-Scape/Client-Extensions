@@ -25,6 +25,7 @@ def parse_metadata(file_path: Path, default_type: str) -> dict:
         "type": default_type,
         "author": "Anonymous",
         "description": "",
+        "category": "",
     }
 
     for raw_line in file_path.read_text(encoding="utf-8").splitlines():
@@ -47,6 +48,8 @@ def parse_metadata(file_path: Path, default_type: str) -> dict:
                 meta["description"] = comment[5:].strip()
             elif comment.startswith("@type "):
                 meta["type"] = comment[5:].strip().lower()
+            elif comment.startswith("@category "):
+                meta["category"] = comment[9:].strip()
         elif trimmed:
             break
 
@@ -69,7 +72,7 @@ def main() -> None:
                 continue
             meta = parse_metadata(file_path, default_type)
             rel_path = f"{dir_name}/{file_path.name}"
-            entries.append({
+            entry = {
                 "id": meta["id"],
                 "name": meta["name"],
                 "version": meta["version"],
@@ -79,7 +82,10 @@ def main() -> None:
                 "description": meta["description"],
                 "fileName": file_path.name,
                 "downloadUrl": f"https://raw.githubusercontent.com/{repo}/{branch}/{rel_path}",
-            })
+            }
+            if meta["category"]:
+                entry["category"] = meta["category"]
+            entries.append(entry)
 
     # Preserve any non-source entries (e.g. precompiled .jar / .dex) from existing index.json
     if INDEX_PATH.is_file():
