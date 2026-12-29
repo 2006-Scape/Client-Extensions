@@ -7,15 +7,15 @@
 // @desc RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.
 // @command qh, questhelper
 // @config selectedQuest|Active Quest|choice|Auto (In Progress)|Auto (In Progress),Cook's Assistant,Sheep Shearer,Restless Ghost,Rune Mysteries,Doric's Quest,Imp Catcher,Witch's Potion,Vampyre Slayer,Pirate's Treasure,Black Knights' Fortress,The Knight's Sword,Shield of Arrav,Gertrude's Cat,Druidic Ritual,Lost City|section:General
+// @config showItemChecklist|Show Item Checklist|bool|true|section:General
+// @config showDialogueHints|Show Dialogue Hints|bool|true|section:General
 // @config showWorldMarkers|3D World Markers & Path|bool|true|section:Highlights
 // @config showNpcHighlight|Highlight Target NPC|bool|true|section:Highlights
 // @config showObjectHighlight|Highlight Target Object|bool|true|section:Highlights
-// @config showItemChecklist|Show Item Checklist|bool|true|section:General
-// @config showDialogueHints|Show Dialogue Hints|bool|true|section:General
+// @config highlightColor|Highlight Color|choice|Cyan|Cyan,Gold,Green|section:Highlights
 // @config highlightQuestTab|Highlight Quest Tab|bool|true|section:Interface
 // @config jumpOnQuestTabTap|Jump On Quest Tab Tap|bool|true|section:Interface
 // @config panelPosition|Overlay Position|choice|Top Left|Top Left,Top Right,Bottom Left|section:Interface
-// @config highlightColor|Highlight Color|choice|Cyan|Cyan,Gold,Green|section:Highlights
 
 String selectedQuest = "Auto (In Progress)";
 boolean showWorldMarkers = true;

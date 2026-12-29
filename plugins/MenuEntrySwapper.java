@@ -10,19 +10,19 @@
 // @config swapBank|Swap Bank|bool|true|section:NPC & Object Swaps
 // @config swapTrade|Swap Trade|bool|true|section:NPC & Object Swaps
 // @config swapPickpocket|Swap Pickpocket|bool|true|section:NPC & Object Swaps
+// @config pickpocketMinHp|Pickpocket Safe HP|int|0|0|99|section:NPC & Object Swaps
 // @config swapTravel|Swap Travel|bool|true|section:NPC & Object Swaps
-// @config swapTeleport|Swap Teleport|bool|false|section:Item Swaps
 // @config swapCollect|Swap Collect|bool|true|section:NPC & Object Swaps
 // @config swapPay|Swap Pay|bool|true|section:NPC & Object Swaps
-// @config swapBury|Swap Bury|bool|false|section:Item Swaps
-// @config swapEmpty|Swap Empty|bool|false|section:Item Swaps
-// @config swapWear|Swap Wear/Equip|bool|false|section:Item Swaps
 // @config swapAttack|Swap Attack|bool|false|section:NPC & Object Swaps
-// @config swapCast|Swap Cast|bool|false|section:Item Swaps
 // @config swapCheck|Swap Check|bool|false|section:NPC & Object Swaps
 // @config swapReset|Swap Reset|bool|false|section:NPC & Object Swaps
 // @config swapClimb|Swap Climb|choice|Off|Off,Climb-up,Climb-down|section:NPC & Object Swaps
-// @config pickpocketMinHp|Pickpocket Safe HP|int|0|0|99|section:NPC & Object Swaps
+// @config swapTeleport|Swap Teleport|bool|false|section:Item Swaps
+// @config swapBury|Swap Bury|bool|false|section:Item Swaps
+// @config swapEmpty|Swap Empty|bool|false|section:Item Swaps
+// @config swapWear|Swap Wear/Equip|bool|false|section:Item Swaps
+// @config swapCast|Swap Cast|bool|false|section:Item Swaps
 // @config shiftSwapDrop|Shift-Click Drop|bool|false|section:Modifier Clicks
 // @config shiftWalkHere|Shift-Click Walk Here|bool|false|section:Modifier Clicks
 // @config ctrlWalkHere|Ctrl-Click Walk Here|bool|false|section:Modifier Clicks

@@ -8,18 +8,13 @@
 // @defaultEnabled true
 // @command highlight, hl, unhighlight, unhl, hide, unhide, grounditems, gi
 // @config showNames|Show Ground Items|bool|true|section:Display
-// @config highlightedItems|Highlighted Items|string|clue scroll*, *whip, rune *, dragon *, dark bow|section:Filtering
-// @config hiddenItems|Hidden Items|string|vial, empty vial, ashes, pot, jug, bucket, bones|section:Filtering
 // @config collapseEntries|Collapse Duplicates|bool|true|section:Display
 // @config showQuantities|Show Quantities|bool|true|section:Display
 // @config showValues|Show Values|bool|true|section:Display
 // @config priceMode|Price Mode|choice|Shop|Shop,High Alch,Both|section:Display
-// @config showDespawnTimers|Show Despawn Timers|bool|true|section:Timers
-// @config despawnTimerMinValue|Timer Min Value (gp)|int|0|0|10000000|section:Timers
-// @config showLootbeam|Show Lootbeams|bool|true|section:Lootbeams
-// @config lootbeamMode|Lootbeam Mode|choice|Both|Both,Highlighted Only,Value Only|section:Lootbeams
-// @config highlightColor|Highlight Color|choice|Magenta|Magenta,Cyan,Gold,Pink,Red|section:Lootbeams
 // @config showMinimapDots|Show Minimap Dots|bool|true|section:Display
+// @config highlightedItems|Highlighted Items|string|clue scroll*, *whip, rune *, dragon *, dark bow|section:Filtering
+// @config hiddenItems|Hidden Items|string|vial, empty vial, ashes, pot, jug, bucket, bones|section:Filtering
 // @config deprioritizeHidden|Deprioritize Hidden|bool|true|section:Filtering
 // @config altShowHidden|Hold Alt to Reveal Hidden|bool|true|section:Filtering
 // @config minValueToShow|Min Value To Show (gp)|int|0|0|10000000|section:Filtering
@@ -29,6 +24,11 @@
 // @config mediumValueThreshold|Medium Value (Cyan)|int|10000|0|10000000|section:Value Tiers
 // @config highValueThreshold|High Value (Gold)|int|100000|0|100000000|section:Value Tiers
 // @config insaneValueThreshold|Insane Value (Orange)|int|1000000|0|2000000000|section:Value Tiers
+// @config showLootbeam|Show Lootbeams|bool|true|section:Lootbeams
+// @config lootbeamMode|Lootbeam Mode|choice|Both|Both,Highlighted Only,Value Only|section:Lootbeams
+// @config highlightColor|Highlight Color|choice|Magenta|Magenta,Cyan,Gold,Pink,Red|section:Lootbeams
+// @config showDespawnTimers|Show Despawn Timers|bool|true|section:Timers
+// @config despawnTimerMinValue|Timer Min Value (gp)|int|0|0|10000000|section:Timers
 // @config boxOpacity|Box Opacity|int|100|0|255|section:Appearance
 // @config textOpacity|Text Opacity|int|200|50|255|section:Appearance
 

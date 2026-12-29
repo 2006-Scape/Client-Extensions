@@ -7,16 +7,16 @@
 // @command cow,cows,cowkiller
 // @config attackCows|Attack Cows|bool|true|section:Combat
 // @config attackCalves|Attack Calves|bool|true|section:Combat
+// @config autoEatFood|Auto-Eat Food|bool|true|section:Combat
+// @config useSpecialAttack|Use Special Attack|bool|true|section:Combat
 // @config lootBones|Pickup Bones|bool|true|section:Looting
 // @config buryBones|Bury Bones|bool|true|section:Looting|when:lootBones
 // @config lootCowhides|Loot Cowhides|bool|true|section:Looting
 // @config lootRawBeef|Loot Raw Beef|bool|false|section:Looting
-// @config autoEatFood|Auto-Eat Food|bool|true|section:Combat
 // @config autoOpenGates|Open Pasture Gates|bool|true|section:Banking & Travel
 // @config bankLoot|Bank at Al-Kharid|bool|false|section:Banking & Travel
 // @config useTollGate|Use Toll Gate|bool|true|section:Banking & Travel|when:bankLoot
 // @config withdrawFoodOnBank|Restock Bread at Bank|bool|false|section:Banking & Travel
-// @config useSpecialAttack|Use Special Attack|bool|true|section:Combat
 // @config showDebugOverlay|Debug Path Overlay|bool|false|section:Debug
 
 boolean attackCows = true;
