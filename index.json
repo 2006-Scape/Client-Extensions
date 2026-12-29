@@ -10,7 +10,7 @@
       "author": "2006Scape",
       "description": "Automatically walks/runs to a selected destination using smart pathing and the F2P road network.",
       "fileName": "AutoWalker.script",
-      "downloadUrl": "https://raw.githubusercontent.com/dark98/2006scape-plugins/main/scripts/AutoWalker.script"
+      "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/dev/scripts/AutoWalker.script"
     },
     {
       "id": "chicken-feather-farmer",
@@ -21,7 +21,7 @@
       "author": "2006Scape",
       "description": "Automatically loots feathers, attacks chickens, and buries bones at the Lumbridge chicken coop.",
       "fileName": "ChickenFeatherFarmer.script",
-      "downloadUrl": "https://raw.githubusercontent.com/dark98/2006scape-plugins/main/scripts/ChickenFeatherFarmer.script"
+      "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/dev/scripts/ChickenFeatherFarmer.script"
     },
     {
       "id": "cow-killer",
@@ -32,7 +32,7 @@
       "author": "2006Scape",
       "description": "Attacks cows, picks up and buries bones for Prayer XP, and loots cowhides.",
       "fileName": "CowKiller.script",
-      "downloadUrl": "https://raw.githubusercontent.com/dark98/2006scape-plugins/main/scripts/CowKiller.script"
+      "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/dev/scripts/CowKiller.script"
     },
     {
       "id": "tutorial-island",
@@ -43,7 +43,7 @@
       "author": "2006Scape",
       "description": "Completes Tutorial Island (varp 281 stages 0..1000) automatically to Lumbridge.",
       "fileName": "TutorialIsland.script",
-      "downloadUrl": "https://raw.githubusercontent.com/dark98/2006scape-plugins/main/scripts/TutorialIsland.script"
+      "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/dev/scripts/TutorialIsland.script"
     },
     {
       "id": "woodcutter",
@@ -54,7 +54,7 @@
       "author": "2006Scape",
       "description": "Chops selected tree types and optionally burns or drops logs",
       "fileName": "Woodcutter.script",
-      "downloadUrl": "https://raw.githubusercontent.com/dark98/2006scape-plugins/main/scripts/Woodcutter.script"
+      "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/dev/scripts/Woodcutter.script"
     },
     {
       "id": "barrows-helper",
@@ -65,7 +65,7 @@
       "author": "2006Scape",
       "description": "RuneLite-style Barrows Helper with brother kill checklist, dig mound highlights, crypt navigation, prayer hints, and chest tracking.",
       "fileName": "BarrowsHelper.java",
-      "downloadUrl": "https://raw.githubusercontent.com/dark98/2006scape-plugins/main/plugins/BarrowsHelper.java"
+      "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/dev/plugins/BarrowsHelper.java"
     },
     {
       "id": "ground-items",
@@ -76,7 +76,7 @@
       "author": "2006Scape",
       "description": "RuneLite-style ground item labels, price tiers, lootbeams, and tile collapsing.",
       "fileName": "GroundItems.java",
-      "downloadUrl": "https://raw.githubusercontent.com/dark98/2006scape-plugins/main/plugins/GroundItems.java"
+      "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/dev/plugins/GroundItems.java"
     },
     {
       "id": "menu-entry-swapper",
@@ -87,7 +87,7 @@
       "author": "2006Scape",
       "description": "Swaps default left-click actions for Bank, Pickpocket, Trade, Travel, Teleport, and custom rules.",
       "fileName": "MenuEntrySwapper.java",
-      "downloadUrl": "https://raw.githubusercontent.com/dark98/2006scape-plugins/main/plugins/MenuEntrySwapper.java"
+      "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/dev/plugins/MenuEntrySwapper.java"
     },
     {
       "id": "quest-helper",
@@ -98,7 +98,7 @@
       "author": "2006Scape",
       "description": "RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.",
       "fileName": "QuestHelper.java",
-      "downloadUrl": "https://raw.githubusercontent.com/dark98/2006scape-plugins/main/plugins/QuestHelper.java"
+      "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/dev/plugins/QuestHelper.java"
     },
     {
       "id": "skilling-helper",
@@ -109,7 +109,7 @@
       "author": "2006Scape",
       "description": "Highlights nearby Fishing, Mining, and Woodcutting spots with live XP/hr, gather counts, idle alerts, and full-inventory warnings.",
       "fileName": "SkillingHelper.java",
-      "downloadUrl": "https://raw.githubusercontent.com/dark98/2006scape-plugins/main/plugins/SkillingHelper.java"
+      "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/dev/plugins/SkillingHelper.java"
     },
     {
       "id": "status-orbs",
@@ -120,7 +120,7 @@
       "author": "2006Scape",
       "description": "Displays OSRS-style Hitpoints, Prayer, Run Energy, and Special Attack orbs around the minimap.",
       "fileName": "StatusOrbs.java",
-      "downloadUrl": "https://raw.githubusercontent.com/dark98/2006scape-plugins/main/plugins/StatusOrbs.java"
+      "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/dev/plugins/StatusOrbs.java"
     }
   ]
 }

@@ -56,7 +56,7 @@ def parse_metadata(file_path: Path, default_type: str) -> dict:
 
 
 def main() -> None:
-    repo = os.environ.get("GITHUB_REPOSITORY", "dark98/2006scape-plugins")
+    repo = os.environ.get("GITHUB_REPOSITORY", "2006-Scape/Client-Extensions")
     branch = os.environ.get("GITHUB_REF_NAME", "main")
     entries = []
 
