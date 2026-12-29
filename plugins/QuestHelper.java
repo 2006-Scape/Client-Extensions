@@ -2,21 +2,21 @@
 // @name Quest Helper
 // @type plugin
 // @category Quests
-// @version 1.9.3
+// @version 1.9.4
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Quest Helper with live step tracking, item checklists, 3D NPC/object/tile highlights, pathing, and dialogue hints.
 // @command qh, questhelper
-// @config selectedQuest|Active Quest|choice|Auto (In Progress)|Auto (In Progress),Cook's Assistant,Sheep Shearer,Restless Ghost,Rune Mysteries,Doric's Quest,Imp Catcher,Witch's Potion,Vampyre Slayer,Pirate's Treasure,Black Knights' Fortress,The Knight's Sword,Shield of Arrav,Gertrude's Cat,Druidic Ritual,Lost City|section:General
-// @config showItemChecklist|Show Item Checklist|bool|true|section:General
-// @config showDialogueHints|Show Dialogue Hints|bool|true|section:General
-// @config showWorldMarkers|3D World Markers & Path|bool|true|section:Highlights
-// @config showNpcHighlight|Highlight Target NPC|bool|true|section:Highlights
-// @config showObjectHighlight|Highlight Target Object|bool|true|section:Highlights
-// @config highlightColor|Highlight Color|choice|Cyan|Cyan,Gold,Green|section:Highlights
-// @config highlightQuestTab|Highlight Quest Tab|bool|true|section:Interface
-// @config jumpOnQuestTabTap|Jump On Quest Tab Tap|bool|true|section:Interface
-// @config panelPosition|Overlay Position|choice|Top Left|Top Left,Top Right,Bottom Left|section:Interface
+// @config selectedQuest|Active Quest|choice|Auto (In Progress)|Auto (In Progress),Cook's Assistant,Sheep Shearer,Restless Ghost,Rune Mysteries,Doric's Quest,Imp Catcher,Witch's Potion,Vampyre Slayer,Pirate's Treasure,Black Knights' Fortress,The Knight's Sword,Shield of Arrav,Gertrude's Cat,Druidic Ritual,Lost City|section:General|desc:Choose a quest to guide, or automatically track your active quest.
+// @config showItemChecklist|Show Item Checklist|bool|true|section:General|desc:Display required items and mark which ones you carry.
+// @config showDialogueHints|Show Dialogue Hints|bool|true|section:General|desc:Highlight the recommended dialogue option during quest conversations.
+// @config showWorldMarkers|3D World Markers & Path|bool|true|section:Highlights|desc:Draw tile markers and a path line toward your current quest step.
+// @config showNpcHighlight|Highlight Target NPC|bool|true|section:Highlights|desc:Highlight the NPC you need to talk to or fight next.
+// @config showObjectHighlight|Highlight Target Object|bool|true|section:Highlights|desc:Highlight the object you need to interact with next.
+// @config highlightColor|Highlight Color|choice|Cyan|Cyan,Gold,Green|section:Highlights|desc:Color used for quest world markers, NPCs, and objects.|tips:Cool cyan highlight;Warm gold highlight;Bright green highlight
+// @config highlightQuestTab|Highlight Quest Tab|bool|true|section:Interface|desc:Highlight the active quest inside the Quest Journal tab.
+// @config jumpOnQuestTabTap|Jump On Quest Tab Tap|bool|true|section:Interface|desc:Switch the active Quest Helper guide when clicking a quest in your journal.
+// @config panelPosition|Overlay Position|choice|Top Left|Top Left,Top Right,Bottom Left|section:Interface|desc:Default corner anchor for the Quest Helper overlay panel.|tips:Anchor overlay to the top-left corner;Anchor overlay to the top-right corner;Anchor overlay to the bottom-left corner
 
 String selectedQuest = "Auto (In Progress)";
 boolean showWorldMarkers = true;

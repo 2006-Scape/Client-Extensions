@@ -2,23 +2,23 @@
 // @name Skilling Helper
 // @type plugin
 // @category Skilling
-// @version 1.2.5
+// @version 1.2.6
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc Highlights nearby Fishing, Mining, and Woodcutting spots with live XP/hr, gather counts, idle alerts, and full-inventory warnings.
 // @defaultEnabled false
 // @command skill, skilling
-// @config mode|Skill Mode|choice|Auto|Auto,Woodcutting,Mining,Fishing|section:General
-// @config maxHighlights|Max Spot Highlights|int|6|1|16|section:General
-// @config maxDistance|Scan Distance (tiles)|int|8|4|16|section:General
-// @config idleAlert|Idle Alert (chat)|bool|true|section:Alerts
-// @config idleTicks|Idle Alert Delay (ticks)|int|4|1|20|section:Alerts
-// @config fullInvAlert|Full Inventory Alert|bool|true|section:Alerts
-// @config showWorldHighlights|Highlight Resource Spots|bool|true|section:Display
-// @config showMinimapDots|Show Minimap Dots|bool|true|section:Display
-// @config showOverlay|Show Stats Overlay|bool|true|section:Display
-// @config panelPosition|Overlay Position|choice|Bottom Left|Top Left,Top Right,Bottom Left|section:Display
-// @config highlightColor|Highlight Color|choice|Cyan|Cyan,Gold,Green|section:Display
+// @config mode|Skill Mode|choice|Auto|Auto,Woodcutting,Mining,Fishing|section:General|desc:Choose which gathering skill to track and highlight.|tips:Automatically detect skill from your actions;Highlight trees and track Woodcutting;Highlight rocks and track Mining;Highlight fishing spots and track Fishing
+// @config maxHighlights|Max Spot Highlights|int|6|1|16|section:General|desc:Maximum number of nearby resource spots highlighted at once.
+// @config maxDistance|Scan Distance (tiles)|int|8|4|16|section:General|desc:Search radius in tiles for nearby resource spots.
+// @config idleAlert|Idle Alert (chat)|bool|true|section:Alerts|desc:Send a chat message when you stop skilling for too long.
+// @config idleTicks|Idle Alert Delay (ticks)|int|4|1|20|section:Alerts|desc:Number of idle game ticks before triggering an idle alert.
+// @config fullInvAlert|Full Inventory Alert|bool|true|section:Alerts|desc:Warn in chat when your inventory becomes full.
+// @config showWorldHighlights|Highlight Resource Spots|bool|true|section:Display|desc:Draw 3D highlights around nearby trees, rocks, or fishing spots.
+// @config showMinimapDots|Show Minimap Dots|bool|true|section:Display|desc:Show colored dots for nearby resource spots on the minimap.
+// @config showOverlay|Show Stats Overlay|bool|true|section:Display|desc:Display live XP/hr and gather count overlay panel.
+// @config panelPosition|Overlay Position|choice|Bottom Left|Top Left,Top Right,Bottom Left|section:Display|desc:Default corner anchor for the Skilling Helper overlay.|tips:Anchor overlay to the top-left corner;Anchor overlay to the top-right corner;Anchor overlay to the bottom-left corner
+// @config highlightColor|Highlight Color|choice|Cyan|Cyan,Gold,Green|section:Display|desc:Color used for resource highlights and minimap dots.|tips:Cool cyan highlight;Warm gold highlight;Bright green highlight
 
 String mode = "Auto";
 boolean showWorldHighlights = true;

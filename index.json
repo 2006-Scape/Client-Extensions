@@ -28,7 +28,7 @@
     {
       "id": "cow-killer",
       "name": "Cow Killer",
-      "version": "1.2.2",
+      "version": "1.2.3",
       "minApi": "1.0.0",
       "type": "script",
       "author": "2006Scape",
@@ -64,7 +64,7 @@
     {
       "id": "barrows-helper",
       "name": "Barrows Helper",
-      "version": "1.7.1",
+      "version": "1.7.2",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",
@@ -76,7 +76,7 @@
     {
       "id": "ground-items",
       "name": "Ground Items",
-      "version": "1.6.1",
+      "version": "1.6.2",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",
@@ -88,7 +88,7 @@
     {
       "id": "menu-entry-swapper",
       "name": "Menu Entry Swapper",
-      "version": "1.8.1",
+      "version": "1.8.2",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",
@@ -100,7 +100,7 @@
     {
       "id": "quest-helper",
       "name": "Quest Helper",
-      "version": "1.9.3",
+      "version": "1.9.4",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",
@@ -112,7 +112,7 @@
     {
       "id": "skilling-helper",
       "name": "Skilling Helper",
-      "version": "1.2.5",
+      "version": "1.2.6",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",
@@ -124,7 +124,7 @@
     {
       "id": "status-orbs",
       "name": "Status Orbs",
-      "version": "1.7.1",
+      "version": "1.7.2",
       "minApi": "1.0.0",
       "type": "plugin",
       "author": "2006Scape",

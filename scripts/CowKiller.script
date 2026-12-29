@@ -1,24 +1,24 @@
 // @name Cow Killer
 // @author 2006Scape
-// @version 1.2.2
+// @version 1.2.3
 // @minApi 1.0.0
 // @desc Attacks cows, picks up and buries bones for Prayer XP, and loots cowhides.
 // @type script
 // @category Combat
 // @command cow,cows,cowkiller
-// @config attackCows|Attack Cows|bool|true|section:Combat
-// @config attackCalves|Attack Calves|bool|true|section:Combat
-// @config autoEatFood|Auto-Eat Food|bool|true|section:Combat
-// @config useSpecialAttack|Use Special Attack|bool|true|section:Combat
-// @config lootBones|Pickup Bones|bool|true|section:Looting
-// @config buryBones|Bury Bones|bool|true|section:Looting|when:lootBones
-// @config lootCowhides|Loot Cowhides|bool|true|section:Looting
-// @config lootRawBeef|Loot Raw Beef|bool|false|section:Looting
-// @config autoOpenGates|Open Pasture Gates|bool|true|section:Banking & Travel
-// @config bankLoot|Bank at Al-Kharid|bool|false|section:Banking & Travel
-// @config useTollGate|Use Toll Gate|bool|true|section:Banking & Travel|when:bankLoot
-// @config withdrawFoodOnBank|Restock Bread at Bank|bool|false|section:Banking & Travel
-// @config showDebugOverlay|Debug Path Overlay|bool|false|section:Debug
+// @config attackCows|Attack Cows|bool|true|section:Combat|desc:Target adult cows in the pasture.
+// @config attackCalves|Attack Calves|bool|true|section:Combat|desc:Target cow calves in the pasture.
+// @config autoEatFood|Auto-Eat Food|bool|true|section:Combat|desc:Automatically eat food from your inventory when HP gets low.
+// @config useSpecialAttack|Use Special Attack|bool|true|section:Combat|desc:Activate weapon special attack when enough energy is available.
+// @config lootBones|Pickup Bones|bool|true|section:Looting|desc:Pick up dropped bones from killed cows.
+// @config buryBones|Bury Bones|bool|true|section:Looting|when:lootBones|desc:Automatically bury picked-up bones for Prayer XP.
+// @config lootCowhides|Loot Cowhides|bool|true|section:Looting|desc:Pick up cowhides dropped by cows.
+// @config lootRawBeef|Loot Raw Beef|bool|false|section:Looting|desc:Pick up raw beef dropped by cows.
+// @config autoOpenGates|Open Pasture Gates|bool|true|section:Banking & Travel|desc:Open closed gates when entering or leaving the cow pasture.
+// @config bankLoot|Bank at Al-Kharid|bool|false|section:Banking & Travel|desc:Walk to Al-Kharid bank to deposit loot when inventory is full.
+// @config useTollGate|Use Toll Gate|bool|true|section:Banking & Travel|when:bankLoot|desc:Pay 10gp to use the Al-Kharid toll gate shortcut.
+// @config withdrawFoodOnBank|Restock Bread at Bank|bool|false|section:Banking & Travel|desc:Withdraw bread when banking so you stay healed while fighting.
+// @config showDebugOverlay|Debug Path Overlay|bool|false|section:Debug|desc:Draw target and pathfinding debug lines on the viewport.
 
 boolean attackCows = true;
 boolean attackCalves = true;

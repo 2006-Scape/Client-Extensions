@@ -2,35 +2,35 @@
 // @name Menu Entry Swapper
 // @type plugin
 // @category Utility
-// @version 1.8.1
+// @version 1.8.2
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc Swaps default left-click actions for Bank, Pickpocket, Trade, Travel, Teleport, and custom rules.
 // @defaultEnabled true
 // @command swap, swapper
-// @config swapBank|Swap Bank|bool|true|section:NPC & Object Swaps
-// @config swapTrade|Swap Trade|bool|true|section:NPC & Object Swaps
-// @config swapPickpocket|Swap Pickpocket|bool|true|section:NPC & Object Swaps
-// @config pickpocketMinHp|Pickpocket Safe HP|int|0|0|99|section:NPC & Object Swaps
-// @config swapTravel|Swap Travel|bool|true|section:NPC & Object Swaps
-// @config swapCollect|Swap Collect|bool|true|section:NPC & Object Swaps
-// @config swapPay|Swap Pay|bool|true|section:NPC & Object Swaps
-// @config swapAttack|Swap Attack|bool|false|section:NPC & Object Swaps
-// @config swapCheck|Swap Check|bool|false|section:NPC & Object Swaps
-// @config swapReset|Swap Reset|bool|false|section:NPC & Object Swaps
-// @config swapClimb|Swap Climb|choice|Off|Off,Climb-up,Climb-down|section:NPC & Object Swaps
-// @config swapTeleport|Swap Teleport|bool|false|section:Item Swaps
-// @config swapBury|Swap Bury|bool|false|section:Item Swaps
-// @config swapEmpty|Swap Empty|bool|false|section:Item Swaps
-// @config swapWear|Swap Wear/Equip|bool|false|section:Item Swaps
-// @config swapCast|Swap Cast|bool|false|section:Item Swaps
-// @config shiftSwapDrop|Shift-Click Drop|bool|false|section:Modifier Clicks
-// @config shiftWalkHere|Shift-Click Walk Here|bool|false|section:Modifier Clicks
-// @config ctrlWalkHere|Ctrl-Click Walk Here|bool|false|section:Modifier Clicks
-// @config altWalkHere|Alt-Click Walk Here|bool|false|section:Modifier Clicks
-// @config showRightClickSwap|Show Right-Click Swap Option|bool|false|section:Custom Rules
-// @config rightClickScope|Right-Click Swap Scope|choice|Target|Target,Any (*)|section:Custom Rules
-// @config customRules|Custom Rules|string||section:Custom Rules
+// @config swapBank|Swap Bank|bool|true|section:NPC & Object Swaps|desc:Make Bank the default left-click option on bankers and booths.
+// @config swapTrade|Swap Trade|bool|true|section:NPC & Object Swaps|desc:Make Trade the default left-click option on shopkeepers.
+// @config swapPickpocket|Swap Pickpocket|bool|true|section:NPC & Object Swaps|desc:Make Pickpocket the default left-click option on pickpocketable NPCs.
+// @config pickpocketMinHp|Pickpocket Safe HP|int|0|0|99|section:NPC & Object Swaps|desc:Disable Pickpocket swap when HP is at or below this value (0 = off).
+// @config swapTravel|Swap Travel|bool|true|section:NPC & Object Swaps|desc:Make Travel/Pay-fare the default left-click on charter and ferry NPCs.
+// @config swapCollect|Swap Collect|bool|true|section:NPC & Object Swaps|desc:Make Collect the default left-click option when available.
+// @config swapPay|Swap Pay|bool|true|section:NPC & Object Swaps|desc:Make Pay the default left-click option on farming/toll NPCs.
+// @config swapAttack|Swap Attack|bool|false|section:NPC & Object Swaps|desc:Prioritize Attack over Talk-to on applicable NPCs.
+// @config swapCheck|Swap Check|bool|false|section:NPC & Object Swaps|desc:Make Check the default left-click option when available.
+// @config swapReset|Swap Reset|bool|false|section:NPC & Object Swaps|desc:Make Reset the default left-click option on traps and objects.
+// @config swapClimb|Swap Climb|choice|Off|Off,Climb-up,Climb-down|section:NPC & Object Swaps|desc:Choose default left-click action on ladders and stairs.|tips:Keep default climb behavior;Prioritize Climb-up on ladders and stairs;Prioritize Climb-down on ladders and stairs
+// @config swapTeleport|Swap Teleport|bool|false|section:Item Swaps|desc:Make Teleport the default left-click on teleport jewelry and items.
+// @config swapBury|Swap Bury|bool|false|section:Item Swaps|desc:Prioritize Bury/Scatter on bones when swapping.
+// @config swapEmpty|Swap Empty|bool|false|section:Item Swaps|desc:Make Empty the default left-click on fillable containers.
+// @config swapWear|Swap Wear/Equip|bool|false|section:Item Swaps|desc:Make Wear/Wield the default left-click on equippable items.
+// @config swapCast|Swap Cast|bool|false|section:Item Swaps|desc:Make Cast the default left-click option when available.
+// @config shiftSwapDrop|Shift-Click Drop|bool|false|section:Modifier Clicks|desc:Hold Shift to swap inventory left-click to Drop.
+// @config shiftWalkHere|Shift-Click Walk Here|bool|false|section:Modifier Clicks|desc:Hold Shift to force Walk here as the left-click action.
+// @config ctrlWalkHere|Ctrl-Click Walk Here|bool|false|section:Modifier Clicks|desc:Hold Ctrl to force Walk here as the left-click action.
+// @config altWalkHere|Alt-Click Walk Here|bool|false|section:Modifier Clicks|desc:Hold Alt to force Walk here as the left-click action.
+// @config showRightClickSwap|Show Right-Click Swap Option|bool|false|section:Custom Rules|desc:Add quick Swap Left-Click entries to right-click menus.
+// @config rightClickScope|Right-Click Swap Scope|choice|Target|Target,Any (*)|section:Custom Rules|desc:Scope for rules added via the right-click menu.|tips:Apply swap only to this specific NPC/object/item;Apply swap globally to any target with that option
+// @config customRules|Custom Rules|string||section:Custom Rules|desc:Comma-separated custom swap rules (format: option:target).
 
 boolean swapBank = true;
 boolean swapTrade = true;

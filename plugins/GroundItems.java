@@ -2,36 +2,36 @@
 // @name Ground Items
 // @type plugin
 // @category Utility
-// @version 1.6.1
+// @version 1.6.2
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style ground item labels, price tiers, lootbeams, and tile collapsing.
 // @defaultEnabled true
 // @command highlight, hl, unhighlight, unhl, hide, unhide, grounditems, gi
-// @config showNames|Show Ground Items|bool|true|section:Display
-// @config collapseEntries|Collapse Duplicates|bool|true|section:Display
-// @config showQuantities|Show Quantities|bool|true|section:Display
-// @config showValues|Show Values|bool|true|section:Display
-// @config priceMode|Price Mode|choice|Shop|Shop,High Alch,Both|section:Display
-// @config showMinimapDots|Show Minimap Dots|bool|true|section:Display
-// @config highlightedItems|Highlighted Items|string|clue scroll*, *whip, rune *, dragon *, dark bow|section:Filtering
-// @config hiddenItems|Hidden Items|string|vial, empty vial, ashes, pot, jug, bucket, bones|section:Filtering
-// @config deprioritizeHidden|Deprioritize Hidden|bool|true|section:Filtering
-// @config altShowHidden|Hold Alt to Reveal Hidden|bool|true|section:Filtering
-// @config minValueToShow|Min Value To Show (gp)|int|0|0|10000000|section:Filtering
-// @config maxDistance|Max Distance|int|20|5|32|section:Filtering
-// @config maxItemsPerTile|Max Labels Per Tile|int|8|1|20|section:Filtering
-// @config lowValueThreshold|Low Value (Green)|int|1000|0|1000000|section:Value Tiers
-// @config mediumValueThreshold|Medium Value (Cyan)|int|10000|0|10000000|section:Value Tiers
-// @config highValueThreshold|High Value (Gold)|int|100000|0|100000000|section:Value Tiers
-// @config insaneValueThreshold|Insane Value (Orange)|int|1000000|0|2000000000|section:Value Tiers
-// @config showLootbeam|Show Lootbeams|bool|true|section:Lootbeams
-// @config lootbeamMode|Lootbeam Mode|choice|Both|Both,Highlighted Only,Value Only|section:Lootbeams
-// @config highlightColor|Highlight Color|choice|Magenta|Magenta,Cyan,Gold,Pink,Red|section:Lootbeams
-// @config showDespawnTimers|Show Despawn Timers|bool|true|section:Timers
-// @config despawnTimerMinValue|Timer Min Value (gp)|int|0|0|10000000|section:Timers
-// @config boxOpacity|Box Opacity|int|100|0|255|section:Appearance
-// @config textOpacity|Text Opacity|int|200|50|255|section:Appearance
+// @config showNames|Show Ground Items|bool|true|section:Display|desc:Toggle floating name labels over items on the ground.
+// @config collapseEntries|Collapse Duplicates|bool|true|section:Display|desc:Combine identical items on the same tile into a single stacked label.
+// @config showQuantities|Show Quantities|bool|true|section:Display|desc:Display stack sizes next to item names.
+// @config showValues|Show Values|bool|true|section:Display|desc:Append item gp value to each ground label.
+// @config priceMode|Price Mode|choice|Shop|Shop,High Alch,Both|section:Display|desc:Choose which price source is used for values and tiers.|tips:Use general store shop value;Use High Alchemy value;Show both shop and High Alch values
+// @config showMinimapDots|Show Minimap Dots|bool|true|section:Display|desc:Show colored dots for highlighted or valuable items on the minimap.
+// @config highlightedItems|Highlighted Items|string|clue scroll*, *whip, rune *, dragon *, dark bow|section:Filtering|desc:Comma-separated item patterns to always highlight (supports * wildcards).
+// @config hiddenItems|Hidden Items|string|vial, empty vial, ashes, pot, jug, bucket, bones|section:Filtering|desc:Comma-separated item patterns to hide from labels (supports * wildcards).
+// @config deprioritizeHidden|Deprioritize Hidden|bool|true|section:Filtering|desc:Move hidden items below normal options in right-click menus.
+// @config altShowHidden|Hold Alt to Reveal Hidden|bool|true|section:Filtering|desc:Temporarily show hidden item labels while holding the Alt key.
+// @config minValueToShow|Min Value To Show (gp)|int|0|0|10000000|section:Filtering|desc:Hide non-highlighted items worth less than this amount.
+// @config maxDistance|Max Distance|int|20|5|32|section:Filtering|desc:Maximum tile distance from the player to draw ground item labels.
+// @config maxItemsPerTile|Max Labels Per Tile|int|8|1|20|section:Filtering|desc:Maximum number of stacked labels drawn on a single tile.
+// @config lowValueThreshold|Low Value (Green)|int|1000|0|1000000|section:Value Tiers|desc:Minimum gp value for green low-value highlighting.
+// @config mediumValueThreshold|Medium Value (Cyan)|int|10000|0|10000000|section:Value Tiers|desc:Minimum gp value for cyan medium-value highlighting.
+// @config highValueThreshold|High Value (Gold)|int|100000|0|100000000|section:Value Tiers|desc:Minimum gp value for gold high-value highlighting.
+// @config insaneValueThreshold|Insane Value (Orange)|int|1000000|0|2000000000|section:Value Tiers|desc:Minimum gp value for orange insane-value highlighting.
+// @config showLootbeam|Show Lootbeams|bool|true|section:Lootbeams|desc:Draw a vertical light pillar above rare or valuable drops.
+// @config lootbeamMode|Lootbeam Mode|choice|Both|Both,Highlighted Only,Value Only|section:Lootbeams|desc:Control which items trigger lootbeams.|tips:Show lootbeams for highlighted items and high-value tiers;Only show lootbeams for items in Highlighted Items;Only show lootbeams for items meeting value thresholds
+// @config highlightColor|Highlight Color|choice|Magenta|Magenta,Cyan,Gold,Pink,Red|section:Lootbeams|desc:Color used for manually highlighted items and lootbeams.|tips:Bright magenta highlight;Cool cyan highlight;Warm gold highlight;Soft pink highlight;High-contrast red highlight
+// @config showDespawnTimers|Show Despawn Timers|bool|true|section:Timers|desc:Display remaining seconds before a ground item disappears.
+// @config despawnTimerMinValue|Timer Min Value (gp)|int|0|0|10000000|section:Timers|desc:Only show despawn timers for items worth at least this amount.
+// @config boxOpacity|Box Opacity|int|100|0|255|section:Appearance|desc:Background opacity behind ground item text labels (0-255).
+// @config textOpacity|Text Opacity|int|200|50|255|section:Appearance|desc:Foreground opacity of ground item text labels (50-255).
 
 boolean showNames = true;
 boolean showQuantities = true;

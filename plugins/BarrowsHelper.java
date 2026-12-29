@@ -2,17 +2,17 @@
 // @name Barrows Helper
 // @type plugin
 // @category Combat
-// @version 1.7.1
+// @version 1.7.2
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style Barrows Helper with brother kill checklist, dig mound highlights, crypt navigation, prayer hints, and chest tracking.
 // @command barrows, bh
-// @config alwaysShow|Show Outside Barrows|bool|false
-// @config showWorldMarkers|3D World Markers & Path|bool|true
-// @config autoResetOnChest|Auto-Reset on Chest Loot|bool|true
-// @config panelPosition|Overlay Position|choice|Top Left|Top Left,Top Right,Bottom Left
-// @config highlightColor|Highlight Color|choice|Cyan|Cyan,Gold,Green
-// @config lowPrayerWarn|Low Prayer Warn|int|15|0|99
+// @config alwaysShow|Show Outside Barrows|bool|false|desc:Keep the Barrows Helper overlay visible even outside Barrows.
+// @config showWorldMarkers|3D World Markers & Path|bool|true|desc:Draw mound highlights, crypt markers, and navigation paths.
+// @config autoResetOnChest|Auto-Reset on Chest Loot|bool|true|desc:Automatically clear brother kill checklist after looting the chest.
+// @config panelPosition|Overlay Position|choice|Top Left|Top Left,Top Right,Bottom Left|desc:Default corner anchor for the Barrows Helper overlay.|tips:Anchor overlay to the top-left corner;Anchor overlay to the top-right corner;Anchor overlay to the bottom-left corner
+// @config highlightColor|Highlight Color|choice|Cyan|Cyan,Gold,Green|desc:Color used for Barrows mound and crypt highlights.|tips:Cool cyan highlight;Warm gold highlight;Bright green highlight
+// @config lowPrayerWarn|Low Prayer Warn|int|15|0|99|desc:Highlight a low Prayer warning when points drop to or below this value.
 
 boolean pluginActive = true;
 boolean alwaysShow = false;

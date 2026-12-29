@@ -2,22 +2,22 @@
 // @name Status Orbs
 // @type plugin
 // @category Utility
-// @version 1.7.1
+// @version 1.7.2
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc Displays OSRS-style Hitpoints, Prayer, Run Energy, and Special Attack orbs around the minimap.
 // @defaultEnabled true
-// @config showHitpoints|Hitpoints Orb|bool|true|section:Orbs
-// @config showPrayer|Prayer Orb|bool|true|section:Orbs
-// @config showRun|Run Energy Orb|bool|true|section:Orbs
-// @config showSpecial|Special Attack Orb|bool|true|section:Orbs
-// @config showIcons|Show Orb Icons|bool|true|section:Orbs
-// @config showRegenTimer|Show Regen Bars|bool|true|section:Timers & Alerts
-// @config showRegenSeconds|Show Regen Seconds|bool|false|section:Timers & Alerts
-// @config lowAlertPercent|Low Stat Alert %|int|25|0|50|section:Timers & Alerts
-// @config pulseAlert|Pulse Low/Poisoned HP Orb|bool|true|section:Timers & Alerts
-// @config colorBlindMode|Color-Blind Friendly Palette|bool|false|section:Accessibility
-// @config touchPadding|Touch Hit Padding (px)|int|4|0|10|section:Accessibility
+// @config showHitpoints|Hitpoints Orb|bool|true|section:Orbs|desc:Show the Hitpoints status orb beside the minimap.
+// @config showPrayer|Prayer Orb|bool|true|section:Orbs|desc:Show the Prayer points orb beside the minimap.
+// @config showRun|Run Energy Orb|bool|true|section:Orbs|desc:Show the Run Energy orb beside the minimap (click to toggle run).
+// @config showSpecial|Special Attack Orb|bool|true|section:Orbs|desc:Show the Special Attack energy orb beside the minimap.
+// @config showIcons|Show Orb Icons|bool|true|section:Orbs|desc:Render skill icons inside each status orb.
+// @config showRegenTimer|Show Regen Bars|bool|true|section:Timers & Alerts|desc:Show circular regeneration progress rings on HP and Special orbs.
+// @config showRegenSeconds|Show Regen Seconds|bool|false|section:Timers & Alerts|desc:Display numeric seconds until the next HP or Special regen tick.
+// @config lowAlertPercent|Low Stat Alert %|int|25|0|50|section:Timers & Alerts|desc:Highlight orbs when a stat drops below this percentage (0 = off).
+// @config pulseAlert|Pulse Low/Poisoned HP Orb|bool|true|section:Timers & Alerts|desc:Pulse the Hitpoints orb when HP is low or you are poisoned.
+// @config colorBlindMode|Color-Blind Friendly Palette|bool|false|section:Accessibility|desc:Use higher-contrast orb colors for better colorblind visibility.
+// @config touchPadding|Touch Hit Padding (px)|int|4|0|10|section:Accessibility|desc:Extra clickable padding around orbs (useful on touchscreens).
 
 boolean showHitpoints = true;
 boolean showPrayer = true;
