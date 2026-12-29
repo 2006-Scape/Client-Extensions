@@ -1,35 +1,35 @@
 // @id menu-entry-swapper
 // @name Menu Entry Swapper
 // @type plugin
-// @version 1.8.0
+// @version 1.8.1
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc Swaps default left-click actions for Bank, Pickpocket, Trade, Travel, Teleport, and custom rules.
 // @defaultEnabled true
 // @command swap, swapper
-// @config swapBank|Swap Bank|bool|true
-// @config swapTrade|Swap Trade|bool|true
-// @config swapPickpocket|Swap Pickpocket|bool|true
-// @config swapTravel|Swap Travel|bool|true
-// @config swapTeleport|Swap Teleport|bool|false
-// @config swapCollect|Swap Collect|bool|true
-// @config swapPay|Swap Pay|bool|true
-// @config swapBury|Swap Bury|bool|false
-// @config swapEmpty|Swap Empty|bool|false
-// @config swapWear|Swap Wear/Equip|bool|false
-// @config swapAttack|Swap Attack|bool|false
-// @config swapCast|Swap Cast|bool|false
-// @config swapCheck|Swap Check|bool|false
-// @config swapReset|Swap Reset|bool|false
-// @config swapClimb|Swap Climb|choice|Off|Off,Climb-up,Climb-down
-// @config pickpocketMinHp|Pickpocket Safe HP|int|0|0|99
-// @config shiftSwapDrop|Shift-Click Drop|bool|false
-// @config shiftWalkHere|Shift-Click Walk Here|bool|false
-// @config ctrlWalkHere|Ctrl-Click Walk Here|bool|false
-// @config altWalkHere|Alt-Click Walk Here|bool|false
-// @config showRightClickSwap|Show Right-Click Swap Option|bool|false
-// @config rightClickScope|Right-Click Swap Scope|choice|Target|Target,Any (*)
-// @config customRules|Custom Rules|string|
+// @config swapBank|Swap Bank|bool|true|section:NPC & Object Swaps
+// @config swapTrade|Swap Trade|bool|true|section:NPC & Object Swaps
+// @config swapPickpocket|Swap Pickpocket|bool|true|section:NPC & Object Swaps
+// @config swapTravel|Swap Travel|bool|true|section:NPC & Object Swaps
+// @config swapTeleport|Swap Teleport|bool|false|section:Item Swaps
+// @config swapCollect|Swap Collect|bool|true|section:NPC & Object Swaps
+// @config swapPay|Swap Pay|bool|true|section:NPC & Object Swaps
+// @config swapBury|Swap Bury|bool|false|section:Item Swaps
+// @config swapEmpty|Swap Empty|bool|false|section:Item Swaps
+// @config swapWear|Swap Wear/Equip|bool|false|section:Item Swaps
+// @config swapAttack|Swap Attack|bool|false|section:NPC & Object Swaps
+// @config swapCast|Swap Cast|bool|false|section:Item Swaps
+// @config swapCheck|Swap Check|bool|false|section:NPC & Object Swaps
+// @config swapReset|Swap Reset|bool|false|section:NPC & Object Swaps
+// @config swapClimb|Swap Climb|choice|Off|Off,Climb-up,Climb-down|section:NPC & Object Swaps
+// @config pickpocketMinHp|Pickpocket Safe HP|int|0|0|99|section:NPC & Object Swaps
+// @config shiftSwapDrop|Shift-Click Drop|bool|false|section:Modifier Clicks
+// @config shiftWalkHere|Shift-Click Walk Here|bool|false|section:Modifier Clicks
+// @config ctrlWalkHere|Ctrl-Click Walk Here|bool|false|section:Modifier Clicks
+// @config altWalkHere|Alt-Click Walk Here|bool|false|section:Modifier Clicks
+// @config showRightClickSwap|Show Right-Click Swap Option|bool|false|section:Custom Rules
+// @config rightClickScope|Right-Click Swap Scope|choice|Target|Target,Any (*)|section:Custom Rules
+// @config customRules|Custom Rules|string||section:Custom Rules
 
 boolean swapBank = true;
 boolean swapTrade = true;

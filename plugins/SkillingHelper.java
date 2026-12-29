@@ -1,23 +1,23 @@
 // @id skilling-helper
 // @name Skilling Helper
 // @type plugin
-// @version 1.2.4
+// @version 1.2.5
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc Highlights nearby Fishing, Mining, and Woodcutting spots with live XP/hr, gather counts, idle alerts, and full-inventory warnings.
 // @defaultEnabled false
 // @command skill, skilling
-// @config mode|Skill Mode|choice|Auto|Auto,Woodcutting,Mining,Fishing
-// @config showWorldHighlights|Highlight Resource Spots|bool|true
-// @config showMinimapDots|Show Minimap Dots|bool|true
-// @config showOverlay|Show Stats Overlay|bool|true
-// @config idleAlert|Idle Alert (chat)|bool|true
-// @config idleTicks|Idle Alert Delay (ticks)|int|4|1|20
-// @config fullInvAlert|Full Inventory Alert|bool|true
-// @config maxHighlights|Max Spot Highlights|int|6|1|16
-// @config maxDistance|Scan Distance (tiles)|int|8|4|16
-// @config panelPosition|Overlay Position|choice|Bottom Left|Top Left,Top Right,Bottom Left
-// @config highlightColor|Highlight Color|choice|Cyan|Cyan,Gold,Green
+// @config mode|Skill Mode|choice|Auto|Auto,Woodcutting,Mining,Fishing|section:General
+// @config showWorldHighlights|Highlight Resource Spots|bool|true|section:Display
+// @config showMinimapDots|Show Minimap Dots|bool|true|section:Display
+// @config showOverlay|Show Stats Overlay|bool|true|section:Display
+// @config idleAlert|Idle Alert (chat)|bool|true|section:Alerts
+// @config idleTicks|Idle Alert Delay (ticks)|int|4|1|20|section:Alerts
+// @config fullInvAlert|Full Inventory Alert|bool|true|section:Alerts
+// @config maxHighlights|Max Spot Highlights|int|6|1|16|section:General
+// @config maxDistance|Scan Distance (tiles)|int|8|4|16|section:General
+// @config panelPosition|Overlay Position|choice|Bottom Left|Top Left,Top Right,Bottom Left|section:Display
+// @config highlightColor|Highlight Color|choice|Cyan|Cyan,Gold,Green|section:Display
 
 String mode = "Auto";
 boolean showWorldHighlights = true;

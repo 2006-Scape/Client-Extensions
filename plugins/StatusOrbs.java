@@ -1,22 +1,22 @@
 // @id status-orbs
 // @name Status Orbs
 // @type plugin
-// @version 1.7.0
+// @version 1.7.1
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc Displays OSRS-style Hitpoints, Prayer, Run Energy, and Special Attack orbs around the minimap.
 // @defaultEnabled true
-// @config showHitpoints|Hitpoints Orb|bool|true
-// @config showPrayer|Prayer Orb|bool|true
-// @config showRun|Run Energy Orb|bool|true
-// @config showSpecial|Special Attack Orb|bool|true
-// @config showIcons|Show Orb Icons|bool|true
-// @config showRegenTimer|Show Regen Bars|bool|true
-// @config showRegenSeconds|Show Regen Seconds|bool|false
-// @config lowAlertPercent|Low Stat Alert %|int|25|0|50
-// @config pulseAlert|Pulse Low/Poisoned HP Orb|bool|true
-// @config colorBlindMode|Color-Blind Friendly Palette|bool|false
-// @config touchPadding|Touch Hit Padding (px)|int|4|0|10
+// @config showHitpoints|Hitpoints Orb|bool|true|section:Orbs
+// @config showPrayer|Prayer Orb|bool|true|section:Orbs
+// @config showRun|Run Energy Orb|bool|true|section:Orbs
+// @config showSpecial|Special Attack Orb|bool|true|section:Orbs
+// @config showIcons|Show Orb Icons|bool|true|section:Orbs
+// @config showRegenTimer|Show Regen Bars|bool|true|section:Timers & Alerts
+// @config showRegenSeconds|Show Regen Seconds|bool|false|section:Timers & Alerts
+// @config lowAlertPercent|Low Stat Alert %|int|25|0|50|section:Timers & Alerts
+// @config pulseAlert|Pulse Low/Poisoned HP Orb|bool|true|section:Timers & Alerts
+// @config colorBlindMode|Color-Blind Friendly Palette|bool|false|section:Accessibility
+// @config touchPadding|Touch Hit Padding (px)|int|4|0|10|section:Accessibility
 
 boolean showHitpoints = true;
 boolean showPrayer = true;

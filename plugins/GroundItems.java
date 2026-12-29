@@ -1,36 +1,36 @@
 // @id ground-items
 // @name Ground Items
 // @type plugin
-// @version 1.6.0
+// @version 1.6.1
 // @minApi 1.0.0
 // @author 2006Scape
 // @desc RuneLite-style ground item labels, price tiers, lootbeams, and tile collapsing.
 // @defaultEnabled true
 // @command highlight, hl, unhighlight, unhl, hide, unhide, grounditems, gi
-// @config showNames|Show Ground Items|bool|true
-// @config highlightedItems|Highlighted Items|string|clue scroll*, *whip, rune *, dragon *, dark bow
-// @config hiddenItems|Hidden Items|string|vial, empty vial, ashes, pot, jug, bucket, bones
-// @config collapseEntries|Collapse Duplicates|bool|true
-// @config showQuantities|Show Quantities|bool|true
-// @config showValues|Show Values|bool|true
-// @config priceMode|Price Mode|choice|Shop|Shop,High Alch,Both
-// @config showDespawnTimers|Show Despawn Timers|bool|true
-// @config despawnTimerMinValue|Timer Min Value (gp)|int|0|0|10000000
-// @config showLootbeam|Show Lootbeams|bool|true
-// @config lootbeamMode|Lootbeam Mode|choice|Both|Both,Highlighted Only,Value Only
-// @config highlightColor|Highlight Color|choice|Magenta|Magenta,Cyan,Gold,Pink,Red
-// @config showMinimapDots|Show Minimap Dots|bool|true
-// @config deprioritizeHidden|Deprioritize Hidden|bool|true
-// @config altShowHidden|Hold Alt to Reveal Hidden|bool|true
-// @config minValueToShow|Min Value To Show (gp)|int|0|0|10000000
-// @config maxDistance|Max Distance|int|20|5|32
-// @config maxItemsPerTile|Max Labels Per Tile|int|8|1|20
-// @config lowValueThreshold|Low Value (Green)|int|1000|0|1000000
-// @config mediumValueThreshold|Medium Value (Cyan)|int|10000|0|10000000
-// @config highValueThreshold|High Value (Gold)|int|100000|0|100000000
-// @config insaneValueThreshold|Insane Value (Orange)|int|1000000|0|2000000000
-// @config boxOpacity|Box Opacity|int|100|0|255
-// @config textOpacity|Text Opacity|int|200|50|255
+// @config showNames|Show Ground Items|bool|true|section:Display
+// @config highlightedItems|Highlighted Items|string|clue scroll*, *whip, rune *, dragon *, dark bow|section:Filtering
+// @config hiddenItems|Hidden Items|string|vial, empty vial, ashes, pot, jug, bucket, bones|section:Filtering
+// @config collapseEntries|Collapse Duplicates|bool|true|section:Display
+// @config showQuantities|Show Quantities|bool|true|section:Display
+// @config showValues|Show Values|bool|true|section:Display
+// @config priceMode|Price Mode|choice|Shop|Shop,High Alch,Both|section:Display
+// @config showDespawnTimers|Show Despawn Timers|bool|true|section:Timers
+// @config despawnTimerMinValue|Timer Min Value (gp)|int|0|0|10000000|section:Timers
+// @config showLootbeam|Show Lootbeams|bool|true|section:Lootbeams
+// @config lootbeamMode|Lootbeam Mode|choice|Both|Both,Highlighted Only,Value Only|section:Lootbeams
+// @config highlightColor|Highlight Color|choice|Magenta|Magenta,Cyan,Gold,Pink,Red|section:Lootbeams
+// @config showMinimapDots|Show Minimap Dots|bool|true|section:Display
+// @config deprioritizeHidden|Deprioritize Hidden|bool|true|section:Filtering
+// @config altShowHidden|Hold Alt to Reveal Hidden|bool|true|section:Filtering
+// @config minValueToShow|Min Value To Show (gp)|int|0|0|10000000|section:Filtering
+// @config maxDistance|Max Distance|int|20|5|32|section:Filtering
+// @config maxItemsPerTile|Max Labels Per Tile|int|8|1|20|section:Filtering
+// @config lowValueThreshold|Low Value (Green)|int|1000|0|1000000|section:Value Tiers
+// @config mediumValueThreshold|Medium Value (Cyan)|int|10000|0|10000000|section:Value Tiers
+// @config highValueThreshold|High Value (Gold)|int|100000|0|100000000|section:Value Tiers
+// @config insaneValueThreshold|Insane Value (Orange)|int|1000000|0|2000000000|section:Value Tiers
+// @config boxOpacity|Box Opacity|int|100|0|255|section:Appearance
+// @config textOpacity|Text Opacity|int|200|50|255|section:Appearance
 
 boolean showNames = true;
 boolean showQuantities = true;
