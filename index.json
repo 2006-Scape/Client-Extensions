@@ -11,7 +11,7 @@
       "description": "Automatically walks/runs to a selected destination using smart pathing and the F2P road network.",
       "fileName": "AutoWalker.script",
       "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/dev/scripts/AutoWalker.script",
-      "category": "Travel"
+      "category": "Utility"
     },
     {
       "id": "chicken-feather-farmer",
@@ -47,7 +47,7 @@
       "description": "Completes Tutorial Island (varp 281 stages 0..1000) automatically to Lumbridge.",
       "fileName": "TutorialIsland.script",
       "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/dev/scripts/TutorialIsland.script",
-      "category": "Quests"
+      "category": "General"
     },
     {
       "id": "woodcutter",
@@ -71,7 +71,7 @@
       "description": "RuneLite-style Barrows Helper with brother kill checklist, dig mound highlights, crypt navigation, prayer hints, and chest tracking.",
       "fileName": "BarrowsHelper.java",
       "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/dev/plugins/BarrowsHelper.java",
-      "category": "Minigames"
+      "category": "Combat"
     },
     {
       "id": "ground-items",
@@ -131,7 +131,7 @@
       "description": "Displays OSRS-style Hitpoints, Prayer, Run Energy, and Special Attack orbs around the minimap.",
       "fileName": "StatusOrbs.java",
       "downloadUrl": "https://raw.githubusercontent.com/2006-Scape/Client-Extensions/dev/plugins/StatusOrbs.java",
-      "category": "Interface"
+      "category": "Utility"
     }
   ]
 }

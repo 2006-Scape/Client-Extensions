@@ -1,7 +1,7 @@
 // @id barrows-helper
 // @name Barrows Helper
 // @type plugin
-// @category Minigames
+// @category Combat
 // @version 1.7.1
 // @minApi 1.0.0
 // @author 2006Scape

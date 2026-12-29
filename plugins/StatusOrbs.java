@@ -1,7 +1,7 @@
 // @id status-orbs
 // @name Status Orbs
 // @type plugin
-// @category Interface
+// @category Utility
 // @version 1.7.1
 // @minApi 1.0.0
 // @author 2006Scape

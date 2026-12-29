@@ -4,7 +4,7 @@
 // @minApi 1.0.0
 // @desc Automatically walks/runs to a selected destination using smart pathing and the F2P road network.
 // @type script
-// @category Travel
+// @category Utility
 // @config destination|Destination|choice|Lumbridge Castle|Lumbridge Castle,Lumbridge Coop,Lumbridge Cows,Lumbridge Mill,Lumbridge Swamp,Al-Kharid Bank,Al-Kharid Mine,Draynor Bank,Draynor Market,Port Sarim,Rimmington,Crafting Guild,Falador East Bank,Falador West Bank,Falador North Gate,Taverley,Barbarian Village,Edgeville Bank,Champions Guild,Varrock Square,Varrock West Bank,Varrock East Bank,Varrock East Gate,Varrock SE Mine
 // @config stopOnArrival|Stop on Arrival|bool|true
 // @config showDebugPath|Debug Path Overlay|bool|true
